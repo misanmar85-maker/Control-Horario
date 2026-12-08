@@ -229,7 +229,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v21";
+const APP_VERSION = "v22";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -1140,7 +1140,7 @@ function vAjustes(){
   </div>
   <div class="card"><h2>Copia de seguridad</h2>
     <div class="btns"><button class="btn sec" data-act="export">Descargar copia</button><button class="btn ghost" data-act="import">Restaurar copia</button></div>
-    <input type="file" id="impFile" accept="application/json,.json" class="hidden">
+    <input type="file" id="impFile" class="hidden">
     <div class="note">Tus datos se guardan solo en este dispositivo y navegador; no se envían a ningún servidor. Descarga una copia de vez en cuando (por ejemplo, cada mes) y guárdala en tu nube. Con ella puedes pasar los datos a otro móvil u ordenador.</div>
   </div>
   <div class="card"><h2>Versión</h2>
@@ -1229,10 +1229,8 @@ document.addEventListener("click", ev=>{
   }
   if(a==="export"){ const blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"}); const u=URL.createObjectURL(blob); const l=document.createElement("a"); l.href=u; l.download=`mi-control-copia-${todayKey()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); setStatus("Copia descargada"); }
   if(a==="import"){ document.getElementById("impFile").click(); }
-  if(a==="doImport"){ try{ const o=JSON.parse(document.getElementById("impTxt").value); if(!o.perfil) throw 0;
-      S.perfil={...DEFAULT_PERFIL,...o.perfil, horasDia:{...DEFAULT_PERFIL.horasDia,...((o.perfil||{}).horasDia||{})}}; S.months=o.months||{}; S.nominas=o.nominas||{};
-      save("perfil"); Object.keys(S.months).forEach(k=>save("m-"+k)); Object.keys(S.nominas).forEach(k=>save("nom-"+k));
-      closeSheet(); setStatus("Datos restaurados"); }catch(e){ setStatus("El texto no es una copia válida",true); } }
+  if(a==="doImport"){ leerCopia(document.getElementById("impTxt").value); }
+  if(a==="restAnadir"){ aplicarCopia("anadir"); }
 });
 function calTap(date){
   if(calMode==="edit"){ openDay(date); return; }
@@ -1258,14 +1256,58 @@ function calTap(date){
   setDay(date,{t:"vacaciones"}); setStatus("Vacaciones: "+new Date(date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"})); render();
 }
 function openText(txt){ const sh=document.getElementById("sheet"); sh.innerHTML=`<h3>Copia de seguridad</h3><div class="note">Selecciona y copia este texto.</div><textarea rows="8" readonly>${esc(txt)}</textarea><button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`; document.getElementById("sheetbg").classList.add("on"); }
-function openImport(){ const sh=document.getElementById("sheet"); sh.innerHTML=`<h3>Restaurar datos</h3><div class="note">Pega una copia de seguridad. Sustituirá los datos actuales.</div><textarea id="impTxt" rows="8"></textarea><div class="btns" style="margin-top:10px"><button class="btn" data-act="doImport">Restaurar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>`; document.getElementById("sheetbg").classList.add("on"); }
+/* ---- Restaurar copia: añadir solo registros (sin tocar ajustes) o sustituir todo ---- */
+let copiaPendiente = null;
+function restaurarError(msg){ setStatus(msg,true); closeSheetSilencioso(); banner(`<div class="alert bad">${esc(msg)} Tus datos actuales no se han tocado.</div>`); window.scrollTo(0,0); }
+function closeSheetSilencioso(){ const bg=document.getElementById("sheetbg"); if(bg) bg.classList.remove("on"); }
+function perfilVacio(){ const p=S.perfil; return !p.fechaAlta && !p.fechaAntiguedad && !Number(p.brutoAnual) && !p.trabNombre && !p.empNombre; }
+function contarDias(months){ return Object.values(months||{}).reduce((a,m)=>a+Object.keys((m&&m.dias)||{}).length,0); }
+function leerCopia(t){
+  let o; try{ t=String(t||"").replace(/^﻿/,"").trim(); o=JSON.parse(t); }catch(e){ return restaurarError("El archivo no es una copia válida (no se puede leer como copia de la app)."); }
+  if(!o || typeof o!=="object" || !o.perfil || typeof o.perfil!=="object") return restaurarError("El archivo no parece una copia de esta app (falta el perfil).");
+  copiaPendiente = {perfil:o.perfil, months:(o.months&&typeof o.months==="object")?o.months:{}, nominas:(o.nominas&&typeof o.nominas==="object")?o.nominas:{}};
+  const nd=contarDias(copiaPendiente.months), nAct=contarDias(S.months);
+  const sh=document.getElementById("sheet");
+  sh.innerHTML=`<h3>Restaurar copia</h3>
+    <div class="note" style="margin-top:0">La copia tiene <b>${nd}</b> ${nd===1?"día anotado":"días anotados"}. En este móvil hay <b>${nAct}</b>.</div>
+    <button class="btn" style="margin-top:10px;width:100%" data-act="restAnadir">Añadir mis registros</button>
+    <div class="note">Añade los fichajes, vacaciones y datos de nómina de la copia que falten aquí. <b>No cambia tus ajustes</b> (IRPF, datos del recibo, pagas…). Si un día está en los dos sitios, se queda el de este móvil.${perfilVacio()?" Como este móvil aún no tiene tus ajustes, también se copiarán los de la copia.":""}</div>
+    <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cancelar</button>`;
+  document.getElementById("sheetbg").classList.add("on");
+}
+function aplicarCopia(modo){
+  const c=copiaPendiente; if(!c) return; copiaPendiente=null;
+  let anad=0, igual=0, nomAnad=0;
+  const nuevo=perfilVacio();
+  if(nuevo) S.perfil={...DEFAULT_PERFIL,...c.perfil, horasDia:{...DEFAULT_PERFIL.horasDia,...(c.perfil.horasDia||{})}};
+  {
+    for(const [k,m] of Object.entries(c.months)){
+      const dias=(m&&m.dias)||{}; if(!Object.keys(dias).length) continue;
+      const dst=monthDoc(+k.slice(0,4), +k.slice(5,7));
+      for(const [d,v] of Object.entries(dias)){ if(dst.dias[d]) igual++; else { dst.dias[d]=v; anad++; } }
+    }
+    for(const [y,ms] of Object.entries(c.nominas)){
+      if(!ms || typeof ms!=="object") continue; if(!S.nominas[y]) S.nominas[y]={};
+      for(const [m,o] of Object.entries(ms)){ if(!o || typeof o!=="object") continue; const dst=S.nominas[y][m]=S.nominas[y][m]||{};
+        for(const [f,v] of Object.entries(o)){ if(dst[f]===undefined){ dst[f]=v; nomAnad++; } } }
+    }
+  }
+  lsSave();
+  let ok=false; try{ ok = localStorage.getItem(LS_KEY)===JSON.stringify(S); }catch(e){}
+  closeSheetSilencioso(); tab="inicio"; render(); window.scrollTo(0,0);
+  if(!ok) return banner(`<div class="alert bad">Se ha cargado la copia, pero este navegador no ha dejado guardarla. ¿Estás en modo privado?</div>`);
+  setStatus("Copia restaurada");
+  const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}. ${nuevo?"También se han copiado tus ajustes, porque este móvil no tenía.":"Tus ajustes no han cambiado."}`;
+  banner(`<div class="alert info">${msg}</div>`); setTimeout(()=>banner(""),12000);
+}
+function openImport(){ const sh=document.getElementById("sheet"); sh.innerHTML=`<h3>Restaurar datos</h3><div class="note">Pega una copia de seguridad. Después podrás elegir cómo restaurarla.</div><textarea id="impTxt" rows="8"></textarea><div class="btns" style="margin-top:10px"><button class="btn" data-act="doImport">Restaurar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>`; document.getElementById("sheetbg").classList.add("on"); }
 document.getElementById("sheetbg").addEventListener("click",ev=>{ if(ev.target.id==="sheetbg") closeSheet(); });
 
 document.addEventListener("change", ev=>{
   const el=ev.target;
-  if(el.id==="impFile" && el.files[0]){ el.files[0].text().then(t=>{ try{ const o=JSON.parse(t); if(!o.perfil) throw 0;
-      S.perfil={...DEFAULT_PERFIL,...o.perfil, horasDia:{...DEFAULT_PERFIL.horasDia,...(o.perfil.horasDia||{})}}; S.months=o.months||{}; S.nominas=o.nominas||{};
-      lsSave(); render(); setStatus("Copia restaurada"); }catch(e){ setStatus("El archivo no es una copia válida",true); } }); el.value=""; return; }
+  if(el.id==="impFile" && el.files && el.files[0]){ const f=el.files[0];
+    const rd=new FileReader(); rd.onload=()=>leerCopia(String(rd.result||"")); rd.onerror=()=>restaurarError("No se pudo leer el archivo."); rd.readAsText(f);
+    el.value=""; return; }
   if(el.dataset.p){
     const k=el.dataset.p; let v = el.type==="checkbox"?el.checked:el.value;
     if(["nivel","sbManual","cpeAnios","pae","otros","jornadaPct","irpf","heRecargo","teleEur","vacAnterior","vacBase","brutoAnual","numPagas","varPct","varCumpl","varMes","pausaDef","pausaMin","teleDias","varConvPct","varDesde","atepPct"].includes(k)) v = v===""?0:Number(v);
