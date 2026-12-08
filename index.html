@@ -1231,7 +1231,6 @@ document.addEventListener("click", ev=>{
   if(a==="import"){ document.getElementById("impFile").click(); }
   if(a==="doImport"){ leerCopia(document.getElementById("impTxt").value); }
   if(a==="restAnadir"){ aplicarCopia("anadir"); }
-  if(a==="restTodo"){ aplicarCopia("todo"); }
 });
 function calTap(date){
   if(calMode==="edit"){ openDay(date); return; }
@@ -1261,6 +1260,7 @@ function openText(txt){ const sh=document.getElementById("sheet"); sh.innerHTML=
 let copiaPendiente = null;
 function restaurarError(msg){ setStatus(msg,true); closeSheetSilencioso(); banner(`<div class="alert bad">${esc(msg)} Tus datos actuales no se han tocado.</div>`); window.scrollTo(0,0); }
 function closeSheetSilencioso(){ const bg=document.getElementById("sheetbg"); if(bg) bg.classList.remove("on"); }
+function perfilVacio(){ const p=S.perfil; return !p.fechaAlta && !p.fechaAntiguedad && !Number(p.brutoAnual) && !p.trabNombre && !p.empNombre; }
 function contarDias(months){ return Object.values(months||{}).reduce((a,m)=>a+Object.keys((m&&m.dias)||{}).length,0); }
 function leerCopia(t){
   let o; try{ t=String(t||"").replace(/^﻿/,"").trim(); o=JSON.parse(t); }catch(e){ return restaurarError("El archivo no es una copia válida (no se puede leer como copia de la app)."); }
@@ -1270,20 +1270,17 @@ function leerCopia(t){
   const sh=document.getElementById("sheet");
   sh.innerHTML=`<h3>Restaurar copia</h3>
     <div class="note" style="margin-top:0">La copia tiene <b>${nd}</b> ${nd===1?"día anotado":"días anotados"}. En este móvil hay <b>${nAct}</b>.</div>
-    <button class="btn" style="margin-top:10px;width:100%" data-act="restAnadir">Añadir solo mis registros (recomendado)</button>
-    <div class="note">Añade los fichajes, vacaciones y datos de nómina de la copia que falten aquí. <b>No cambia tus ajustes</b> (IRPF, datos del recibo, pagas…). Si un día está en los dos sitios, se queda el de este móvil.</div>
-    <button class="btn ghost" style="margin-top:10px;width:100%" data-act="restTodo">Sustituir todo por la copia</button>
-    <div class="note">Borra lo que hay en este móvil (ajustes incluidos) y lo cambia por la copia. Úsalo solo para pasar tus datos a un móvil nuevo.</div>
+    <button class="btn" style="margin-top:10px;width:100%" data-act="restAnadir">Añadir mis registros</button>
+    <div class="note">Añade los fichajes, vacaciones y datos de nómina de la copia que falten aquí. <b>No cambia tus ajustes</b> (IRPF, datos del recibo, pagas…). Si un día está en los dos sitios, se queda el de este móvil.${perfilVacio()?" Como este móvil aún no tiene tus ajustes, también se copiarán los de la copia.":""}</div>
     <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cancelar</button>`;
   document.getElementById("sheetbg").classList.add("on");
 }
 function aplicarCopia(modo){
   const c=copiaPendiente; if(!c) return; copiaPendiente=null;
   let anad=0, igual=0, nomAnad=0;
-  if(modo==="todo"){
-    S.perfil={...DEFAULT_PERFIL,...c.perfil, horasDia:{...DEFAULT_PERFIL.horasDia,...(c.perfil.horasDia||{})}}; S.months=c.months; S.nominas=c.nominas;
-    anad=contarDias(c.months);
-  } else {
+  const nuevo=perfilVacio();
+  if(nuevo) S.perfil={...DEFAULT_PERFIL,...c.perfil, horasDia:{...DEFAULT_PERFIL.horasDia,...(c.perfil.horasDia||{})}};
+  {
     for(const [k,m] of Object.entries(c.months)){
       const dias=(m&&m.dias)||{}; if(!Object.keys(dias).length) continue;
       const dst=monthDoc(+k.slice(0,4), +k.slice(5,7));
@@ -1300,8 +1297,7 @@ function aplicarCopia(modo){
   closeSheetSilencioso(); tab="inicio"; render(); window.scrollTo(0,0);
   if(!ok) return banner(`<div class="alert bad">Se ha cargado la copia, pero este navegador no ha dejado guardarla. ¿Estás en modo privado?</div>`);
   setStatus("Copia restaurada");
-  const msg = modo==="todo" ? `Copia restaurada por completo: ${anad} ${anad===1?"día anotado":"días anotados"}.`
-    : `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}. Tus ajustes no han cambiado.`;
+  const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}. ${nuevo?"También se han copiado tus ajustes, porque este móvil no tenía.":"Tus ajustes no han cambiado."}`;
   banner(`<div class="alert info">${msg}</div>`); setTimeout(()=>banner(""),12000);
 }
 function openImport(){ const sh=document.getElementById("sheet"); sh.innerHTML=`<h3>Restaurar datos</h3><div class="note">Pega una copia de seguridad. Después podrás elegir cómo restaurarla.</div><textarea id="impTxt" rows="8"></textarea><div class="btns" style="margin-top:10px"><button class="btn" data-act="doImport">Restaurar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>`; document.getElementById("sheetbg").classList.add("on"); }
