@@ -229,7 +229,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v20";
+const APP_VERSION = "v21";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -239,14 +239,15 @@ function lastYear(tbl,y){ const ys=Object.keys(tbl).map(Number).sort(); if(tbl[y
 /* ============================ ESTADO ============================ */
 const DEFAULT_PERFIL = {
   nombre:"", nivel:3, sbManual:0, brutoAnual:0, numPagas:14, varPct:0, varCumpl:100, varPago:"anual", varMes:2, varDesde:0, cpeAnios:0, pae:0, otros:0, complEnExtras:true, varConvPct:0,
-  jornadaPct:100, contrato:"indefinido", irpf:15, prorrata:false, mesesExtra:[6,12],
+  jornadaPct:100, contrato:"indefinido", irpf:15, prorrata:false, mesesExtra:[6,11],
   heModo:"descanso", heRecargo:0, teleEur:1.07, teleDias:2, teleIRPF:true,
   horasDia:{0:0,1:8.5,2:8.5,3:8.5,4:8.5,5:6.5,6:0},
   veranoOn:true, veranoMeses:[7,8], horasVerano:{0:0,1:6.5,2:6.5,3:6.5,4:6.5,5:6.5,6:0},
   pausaDef:60, pausaMin:30, autoSalida:true, flexDesde:"07:00", entradaHab:"08:30",
   fechaAlta:"", fechaAntiguedad:"", vacAnterior:0,
   vacBase:26, vacAntig:true, cumple:"", cumpleAlt:{}, dias2431:true, festivosZgz:true,
-  empNombre:"", empCif:"", empDom:"", empCcc:"", trabNombre:"", trabNif:"", trabNaf:"", trabPuesto:"", grupoCot:""
+  empNombre:"", empCif:"", empDom:"", empCcc:"", trabNombre:"", trabNif:"", trabNaf:"", trabPuesto:"", grupoCot:"",
+  trabCategoria:"", centroTrab:"", atepPct:1.5, reciboSeparado:false
 };
 let S = { perfil: structuredClone(DEFAULT_PERFIL), months:{}, nominas:{} };
 let tab = "inicio"; let calMode="vac"; let calScrolled=false;
@@ -453,15 +454,18 @@ function nominaMes(y,m){
   const heHoras = nm.heHoras!==undefined && nm.heHoras!=="" ? Number(nm.heHoras) : 0;
   const heImporte = p.heModo==="pago" ? heHoras*precioHora*(1+(Number(p.heRecargo)||0)/100) : 0;
   // Proporción por fecha de alta
-  const fM = fracServicio(`${y}-${pad(m)}-01`, finMes(y,m));
+  // Como en la nómina de la empresa: meses de 30 días y coeficiente redondeado a 4 decimales (1 día = 0,0333)
+  const fMx = fracCom(`${y}-${pad(m)}-01`, finMes(y,m));
+  const fM = fMx>0 && fMx<1 ? Math.round(fMx*10000)/10000 : fMx;
   if(fM===0) warn.unshift(`Mes anterior a tu fecha de alta (${new Date(altaF()+"T12:00:00").toLocaleDateString("es-ES")}): no hay nómina.`);
-  else if(fM<1) warn.unshift(`Mes de alta: salario proporcional a ${Math.round(fM*daysIn(y,m))} de ${daysIn(y,m)} días naturales.`);
-  const extraMes = !p.prorrata && nEx>0 && mesesEx.includes(m);
-  const prorrata = p.prorrata ? extraUnit*nEx/12*fM : 0;
+  else if(fM<1) warn.unshift(`Mes de alta: salario proporcional a ${diasCom(altaF(),finMes(y,m))} de 30 días (meses de 30 días, como en la nómina).`);
+  const pg = pagaDelMes(y,m);
+  const extraMes = !!pg;
+  const prorrata = p.prorrata ? r2(extraUnit*nEx/12*fMx) : 0;
   let fPaga = 1;
-  if(extraMes){ const ord=[...mesesEx].sort((a,b)=>a-b), i=ord.indexOf(m), prev=i>0?ord[i-1]:0; fPaga = fracServicio(`${y}-${pad(prev+1)}-01`, finMes(y,m));
-    if(fPaga<1 && fPaga>0) warn.push(`Paga extra proporcional al tiempo de servicio en el periodo de devengo (${num(fPaga*100,1)} %), según el art. 43 del convenio.`); }
-  const paga = extraMes ? extraUnit*fPaga : 0;
+  if(extraMes){ fPaga = pg.frac;
+    if(fPaga<1 && fPaga>0) warn.push(`Paga extra proporcional al tiempo de servicio en su semestre de devengo: ${pg.dias} de ${pg.total} días (art. 43 del convenio).`); }
+  const paga = extraMes ? r2(extraUnit*fPaga) : 0;
   const variable = Number(nm.variable)||0;
   const fijoAnualRef = ba>0 ? ba : (fijos*12+extraUnit*nEx);
   const varAnual = fijoAnualRef*(Number(p.varPct)||0)/100*(Number(p.varCumpl)||0)/100;
@@ -493,22 +497,25 @@ function nominaMes(y,m){
   else if(ymThis<ymNow){ teleDias=Math.max(h.tele,h.telePlan); teleSrc="registrado"; }
   else { teleDias=Math.max(h.telePlan,h.teleObj); teleSrc = h.telePlan>=h.teleObj && h.telePlan>0 ? "planificado" : "previsto "+num(Number(p.teleDias)||0,0)+" días/semana"; }
   const tele = teleDias*(Number(p.teleEur)||0)*pct;
-  const fijosMes = fijos*fM;
+  const sbM=r2(sb*fM), mejoraM=r2(mejora*fM), cpeM=r2(cpe*fM), paeM=r2(pae*fM), otrosM=r2(otros*fM), smiM=r2(complSMI*fM);
+  const fijosMes = r2(sbM+mejoraM+cpeM+paeM+otrosM+smiM);
   const bruto = fijosMes+prorrata+paga+heImporte+variable+varObj+varConv+km+dietas+tele;
   const bmax = BASE_MAX[lastYear(BASE_MAX,y)];
-  const baseCC = Math.min(bmax, fijosMes+variable+kmExceso+(extraUnit*nEx/12+(varEnBase?varAnual/12:0)+varConvAnual/12)*fM);
+  const remMes = r2(fijosMes+variable+kmExceso);
+  const prorrBase = r2((extraUnit*nEx/12+(varEnBase?varAnual/12:0)+varConvAnual/12)*fMx);
+  const baseCC = Math.min(bmax, r2(remMes+prorrBase));
   const baseAT = Math.min(bmax, baseCC+heImporte);
   const meiT = MEI_TRAB[lastYear(MEI_TRAB,y)];
   const ss = {
-    cc: baseCC*0.047, mei: baseCC*meiT/100,
-    des: baseAT*(p.contrato==="temporal"?0.016:0.0155), fp: baseAT*0.001, he: heImporte*0.047
+    cc: r2(baseCC*0.047), mei: r2(baseCC*meiT/100),
+    des: r2(baseAT*(p.contrato==="temporal"?0.016:0.0155)), fp: r2(baseAT*0.001), he: r2(heImporte*0.047)
   };
   const ssTot = ss.cc+ss.mei+ss.des+ss.fp+ss.he;
   const sujeto = fijosMes+prorrata+paga+heImporte+variable+varObj+varConv+kmExceso+(p.teleIRPF!==false?tele:0);
   const irpfPct = (nm.irpfPct!==undefined && nm.irpfPct!=="") ? Number(nm.irpfPct) : (Number(p.irpf)||0);
-  const irpf = sujeto*irpfPct/100;
+  const irpf = r2(sujeto*irpfPct/100);
   const neto = bruto-ssTot-irpf;
-  return {irpfPct,fM,fPaga,y:ty,varConv,varConvAnual,teleSrc,varAnual,varProg,varObj,fijoAnualRef,ba,nP,nEx,mejora:mejora*fM,sbConv,sb:sb*fM,cpe:cpe*fM,pae:pae*fM,otros:otros*fM,complSMI:complSMI*fM,fijos,extraUnit,anual:fijos*12+extraUnit*nEx,prorrata,paga,extraMes,heHoras,heImporte,precioHora,variable,km,kmExceso,dietas,teleDias,tele,bruto,baseCC,baseAT,ss,ssTot,meiT,sujeto,irpf,neto,warn,nm,h};
+  return {irpfPct,fM,fPaga,y:ty,varConv,varConvAnual,teleSrc,varAnual,varProg,varObj,fijoAnualRef,ba,nP,nEx,mejora:mejoraM,mejoraU:mejora,sbU:sb,cpeU:cpe,paeU:pae,otrosU:otros,complSMIU:complSMI,fMx,pg,remMes,prorrBase,sbConv,sb:sbM,cpe:cpeM,pae:paeM,otros:otrosM,complSMI:smiM,fijos,extraUnit,anual:fijos*12+extraUnit*nEx,prorrata,paga,extraMes,heHoras,heImporte,precioHora,variable,km,kmExceso,dietas,teleDias,tele,bruto,baseCC,baseAT,ss,ssTot,meiT,sujeto,irpf,neto,warn,nm,h};
 }
 
 /* Fracción del periodo [ini, fin] (fechas "AAAA-MM-DD", inclusive) en la que hay relación laboral */
@@ -518,6 +525,36 @@ function fracServicio(ini, fin){
   return (Math.round((d(fin)-d(a))/86400000)+1)/(Math.round((d(fin)-d(ini))/86400000)+1);
 }
 const finMes=(y,m)=>`${y}-${pad(m)}-${pad(daysIn(y,m))}`;
+/* Días "comerciales" (meses de 30 días), como los cuenta la nómina de la empresa. Fechas "AAAA-MM-DD", inclusive. */
+function diasCom(ini, fin){
+  const f=s=>{ const y=+s.slice(0,4), m=+s.slice(5,7); let d=+s.slice(8,10); if(d>30 || (m===2 && d===daysIn(y,2))) d=30; return y*360+(m-1)*30+d; };
+  return f(fin)-f(ini)+1;
+}
+function fracCom(ini, fin){ const a=altaF(); if(!a || a<=ini) return 1; if(a>fin) return 0; return diasCom(a,fin)/diasCom(ini,fin); }
+/* Paga extra que se cobra en el mes (y,m). Con 2 pagas, cada una se devenga por semestre (art. 43): la 1ª (junio) de enero a junio
+   y la 2ª (Navidad) de julio a diciembre, aunque la empresa la abone antes (p. ej. en noviembre). Si entras en un semestre después
+   del mes de pago, la parte proporcional se cobra en el mes de alta. */
+function pagaDelMes(y,m){
+  const p=S.perfil, nP=Math.min(16,Math.max(12,Number(p.numPagas)||14)), nEx=nP-12;
+  if(p.prorrata || nEx<=0) return null;
+  const ord=(p.mesesExtra||[]).map(Number).filter(x=>x>=1&&x<=12).sort((a,b)=>a-b);
+  if(!ord.length) return null;
+  const a=altaF(), altaYM = a ? [+a.slice(0,4), +a.slice(5,7)] : null;
+  const periodo=i=>{
+    if(nEx===2 && ord.length===2) return i===0 ? {ini:`${y}-01-01`, fin:`${y}-06-30`, nombre:"Junio", sem:1} : {ini:`${y}-07-01`, fin:`${y}-12-31`, nombre:"Diciembre", sem:2};
+    const prev=i>0?ord[i-1]:0; return {ini:`${y}-${pad(prev+1)}-01`, fin:finMes(y,ord[i]), nombre:new Date(y,ord[i]-1,1).toLocaleDateString("es-ES",{month:"long"}), sem:0};
+  };
+  let i=ord.indexOf(m), per=null;
+  if(i>=0) per=periodo(i);
+  else if(altaYM && altaYM[0]===y && altaYM[1]===m){ // alta posterior al mes de pago, dentro del periodo de devengo
+    for(let k=0;k<ord.length;k++){ const q=periodo(k); if(ord[k]<m && a>=q.ini && a<=q.fin){ per=q; break; } }
+  }
+  if(!per) return null;
+  if(i>=0 && altaYM && a>finMes(y,m)) return null; // aún no has entrado: se cobrará en el mes de alta
+  const frac=fracCom(per.ini, per.fin); if(frac<=0) return null;
+  const total=diasCom(per.ini, per.fin), dias=Math.round(frac*total);
+  return {...per, frac, dias, total};
+}
 
 /* ============================ VISTAS ============================ */
 function render(){
@@ -714,43 +751,43 @@ function groupRanges(dates){
 
 /* ======================= RECIBO DE SALARIOS (modelo Orden ESS/2098/2014) ======================= */
 const RECIBO_CSS = `
-.rec{font:11px/1.35 Arial,Helvetica,sans-serif;color:#111;background:#fff;max-width:780px;margin:0 auto;padding:14px;position:relative}
-.rec h1{font-size:14px;margin:0 0 8px;text-align:center;letter-spacing:.04em}
+.rec{font:11px/1.3 Arial,Helvetica,sans-serif;color:#111;background:#fff;max-width:780px;margin:0 auto;padding:14px;position:relative}
 .rec .wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0}
 .rec .wm span{transform:rotate(-28deg);font-size:64px;font-weight:800;color:rgba(200,0,0,.10);letter-spacing:.08em}
-.rec table{width:100%;border-collapse:collapse;position:relative;z-index:1}
-.rec td,.rec th{border:1px solid #444;padding:3px 5px;vertical-align:top}
-.rec th{background:#eee;text-align:left;font-weight:700}
+.rec table{width:100%;border-collapse:collapse;position:relative;z-index:1;table-layout:auto}
+.rec td,.rec th{border:1px solid #333;padding:2px 5px;vertical-align:top}
+.rec .rlab{font-size:8px;letter-spacing:.03em;color:#333;text-align:center;font-weight:400}
+.rec .rleft{text-align:left!important}
+.rec .rhd{display:grid;grid-template-columns:1fr auto auto;gap:0 24px;border:1px solid #333;padding:8px 10px 6px;position:relative;z-index:1}
+.rec .rhd .remp{font-size:12px}
+.rec .rhdr{text-align:center;align-self:start}
+.rec .cab{margin-top:-1px}
+.rec .cab td{text-align:center;padding:1px 5px 3px}
+.rec .lin{margin-top:-1px}
+.rec .lin th{font-size:8px;font-weight:400;text-align:center;background:#fff}
+.rec .lin td{border-top:0;border-bottom:0;padding:1.5px 6px}
+.rec .lin tr:last-child td{border-bottom:1px solid #333}
+.rec .lin tr.vacia td{height:14px}
+.rec .lin td.rc{text-align:left;white-space:nowrap}
+.rec .rsubrow{display:flex;gap:4px;align-items:flex-end;max-width:250px}
+.rec .rs{white-space:nowrap;padding-left:8px}
+.rec .rd{flex:1;border-bottom:1px dotted #555;margin-bottom:3px}
+.rec .rv{white-space:nowrap;min-width:38px;text-align:right}
 .rec .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.rec .sec td{background:#f6f6f6;font-weight:700}
-.rec .tot td{font-weight:700;background:#f0f0f0}
-.rec .neg{color:#b00020}
-.rec .small{font-size:9.5px;color:#444}
-.rec .grid{display:grid;grid-template-columns:1fr 1fr;gap:0;position:relative;z-index:1}
-.rec .box{border:1px solid #444;padding:5px 6px;margin:-1px 0 0 -1px}
-.rec .box b{display:inline-block;min-width:92px}
-.rec .sign{height:46px}
-.rec .aviso{border:1px dashed #b00020;color:#b00020;padding:5px 7px;margin-top:8px;font-size:10px;position:relative;z-index:1}
-.pdfmode .rec{font-size:8.6px;line-height:1.22;padding:0;max-width:none}
-.pdfmode .rec h1{font-size:11.5px;margin:0 0 5px}
-.pdfmode .rec td,.pdfmode .rec th{padding:1.6px 4px}
-.pdfmode .rec .box{padding:3px 5px}
-.pdfmode .rec .box b{min-width:84px}
-.pdfmode .rec .sign{height:28px}
-.pdfmode .rec .small{font-size:7.8px}
-.pdfmode .rec .aviso{font-size:7.8px;padding:3px 5px;margin-top:5px}
-.pdfmode .rec table,.pdfmode .rec .grid{margin-top:5px!important}
+.rec .pie{margin-top:-1px}
+.rec .pie th{font-size:8px;font-weight:400;text-align:center;background:#fff;padding:1px 3px}
+.rec .pie td{text-align:center;font-variant-numeric:tabular-nums}
+.rec .rbot{display:grid;grid-template-columns:3fr 1.3fr;gap:10px;margin-top:6px;position:relative;z-index:1}
+.rec .rbot .pie{margin-top:0}
+.rec th.racu{font-size:8px}
+.rec .liq{background:#e2e2e2;text-align:right!important;vertical-align:middle}
+.rec .liq b{font-size:13px}
+.rec .firma{text-align:right;margin:14px 40px 0 0;font-size:11px;position:relative;z-index:1}
+.rec .aviso{border:1px dashed #b00020;color:#b00020;padding:5px 7px;margin-top:10px;font-size:10px;position:relative;z-index:1}
+.pdfmode .rec{font-size:9px;padding:0;max-width:none}
 .pdfmode .rec .wm span{font-size:96px}
 @media print{
-  .rec{font-size:8.6px;line-height:1.22;padding:0;max-width:none}
-  .rec h1{font-size:11.5px;margin:0 0 5px}
-  .rec td,.rec th{padding:1.6px 4px}
-  .rec .box{padding:3px 5px}
-  .rec .box b{min-width:84px}
-  .rec .sign{height:28px}
-  .rec .small{font-size:7.8px}
-  .rec .aviso{font-size:7.8px;padding:3px 5px;margin-top:5px}
-  .rec table,.rec .grid{margin-top:5px!important}
+  .rec{font-size:9px;padding:0;max-width:none}
   .rec .wm span{font-size:96px}
   .rec{break-inside:avoid}
 }
@@ -761,93 +798,95 @@ function parteNomina(n, part){
   if(part==="all" || !n.paga) return n;
   const t=n.irpfPct/100, z={cc:0,mei:0,des:0,fp:0,he:0};
   if(part==="extra"){
-    const irpf=n.paga*t;
+    const irpf=r2(n.paga*t);
     return {...n, sb:0, mejora:0, cpe:0, pae:0, otros:0, complSMI:0, heImporte:0, heHoras:0, varObj:0, varConv:0, variable:0, prorrata:0, tele:0, dietas:0, km:0, kmExceso:0, fijos:0,
       bruto:n.paga, ss:z, ssTot:0, baseCC:0, baseAT:0, sujeto:n.paga, irpf, neto:n.paga-irpf, esExtra:true};
   }
-  const bruto=n.bruto-n.paga, sujeto=n.sujeto-n.paga, irpf=sujeto*t;
+  const bruto=r2(n.bruto-n.paga), sujeto=r2(n.sujeto-n.paga), irpf=r2(sujeto*t);
   return {...n, paga:0, bruto, sujeto, irpf, neto:bruto-n.ssTot-irpf};
 }
 function reciboHTML(y,m,part="all"){
   const n=parteNomina(nominaMes(y,m),part), p=S.perfil;
-  const fd=d=>d?new Date(d+"T12:00:00").toLocaleDateString("es-ES"):"—";
+  const fd=d=>d?new Date(d+"T12:00:00").toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";
+  const e=v=>fmtNum(v,2), u=v=>fmtNum(v,4), x=v=>esc(v||"");
   let ini=`${y}-${pad(m)}-01`; const fin=finMes(y,m);
-  if(n.esExtra){ const ord=(p.mesesExtra||[6,12]).map(Number).sort((a,b)=>a-b), i=ord.indexOf(m), prev=i>0?ord[i-1]:0; ini=`${y}-${pad(prev+1)}-01`; }
   const desde = altaF() && altaF()>ini && altaF()<=fin ? altaF() : ini;
-  const dias = Math.round((new Date(fin+"T12:00:00")-new Date(desde+"T12:00:00"))/86400000)+1;
-  const e=v=>fmtNum(v,2), row=(c,imp,base,tipo)=>`<tr><td>${c}</td><td class="r">${base!==undefined&&base!==null?e(base):""}</td><td class="r">${tipo!==undefined&&tipo!==null?fmtNum(tipo,2)+" %":""}</td><td class="r">${e(imp)}</td></tr>`;
-  const sal=[], noSal=[];
-  if(n.sb) sal.push(["Salario base (nivel "+p.nivel+")",n.sb]);
-  if(n.mejora>0.005) sal.push(["Mejora voluntaria / complemento personal",n.mejora]);
-  if(n.cpe) sal.push(["Complemento por experiencia (CPE)",n.cpe]);
-  if(n.pae) sal.push(["Complemento PAE",n.pae]);
-  if(n.otros) sal.push(["Otros complementos",n.otros]);
-  if(n.complSMI) sal.push(["Complemento hasta SMI",n.complSMI]);
-  if(n.heImporte) sal.push(["Horas extraordinarias ("+fmtNum(n.heHoras,2)+" h)",n.heImporte]);
-  if(n.varObj) sal.push(["Retribución variable por objetivos",n.varObj]);
-  if(n.varConv) sal.push(["Incremento salarial variable (art. 48 convenio)",n.varConv]);
-  if(n.variable) sal.push(["Otras percepciones variables",n.variable]);
-  if(n.paga) sal.push(["Gratificación extraordinaria ("+(m===6?"junio":m===12?"Navidad":"extra")+")",n.paga]);
-  if(n.prorrata) sal.push(["Prorrata gratificaciones extraordinarias",n.prorrata]);
-  if(n.tele) noSal.push(["Compensación gastos de teletrabajo ("+n.teleDias+" días)",n.tele]);
-  if(n.dietas) noSal.push(["Dietas y gastos de manutención",n.dietas]);
-  if(n.km) noSal.push(["Gastos de locomoción (kilometraje)",n.km]);
-  const totSal=sal.reduce((a,x)=>a+x[1],0), totNo=noSal.reduce((a,x)=>a+x[1],0);
-  const remMes = n.fijos*n.fM + n.variable + n.kmExceso, prorrBase=Math.max(0,n.baseCC-remMes);
-  const desTipo = p.contrato==="temporal"?1.60:1.55, desEmp = p.contrato==="temporal"?6.70:5.50;
-  const emp = [["Contingencias comunes",n.baseCC,23.60],["MEI",n.baseCC,0.75],["Desempleo",n.baseAT,desEmp],["Formación profesional",n.baseAT,0.60],["FOGASA",n.baseAT,0.20]];
-  if(n.heImporte) emp.push(["Horas extraordinarias",n.heImporte,23.60]);
-  const totEmp = emp.reduce((a,x)=>a+x[1]*x[2]/100,0);
-  const periodo = new Date(y,m-1,1).toLocaleDateString("es-ES",{month:"long",year:"numeric"});
+  const dias = n.esExtra && n.pg ? n.pg.dias : diasCom(desde, fin);
+  const perIni = n.esExtra && n.pg ? (altaF()>n.pg.ini?altaF():n.pg.ini) : desde, perFin = n.esExtra && n.pg ? n.pg.fin : fin;
+  // Líneas: [unidades, precio, concepto, coste empresa, devengo, deducción]
+  const L=[];
+  const fijo=(c,imp,precio)=>{ if(Math.abs(imp)>0.004) L.push([n.fM, precio, c, null, imp, null]); };
+  fijo("Salario Base", n.sb, n.sbU);
+  if(n.mejora>0.004) fijo("A Cta. Convenio", n.mejora, n.mejoraU);
+  fijo("Complemento Experiencia (CPE)", n.cpe, n.cpeU);
+  fijo("Complemento PAE", n.pae, n.paeU);
+  fijo("Otros Complementos", n.otros, n.otrosU);
+  fijo("Complemento SMI", n.complSMI, n.complSMIU);
+  if(n.heImporte) L.push([n.heHoras, n.precioHora*(1+(Number(p.heRecargo)||0)/100), "Horas Extraordinarias", null, n.heImporte, null]);
+  if(n.varObj) L.push([null,null,"Retribución Variable Objetivos",null,n.varObj,null]);
+  if(n.varConv) L.push([null,null,"Incremento Variable Convenio (art. 48)",null,n.varConv,null]);
+  if(n.variable) L.push([null,null,"Otras Percepciones",null,n.variable,null]);
+  if(n.paga) L.push([n.fPaga, n.extraUnit, "Paga Extra "+(n.pg?n.pg.nombre.charAt(0).toUpperCase()+n.pg.nombre.slice(1):""), null, n.paga, null]);
+  if(n.prorrata) L.push([null,null,"Prorrata Pagas Extra",null,n.prorrata,null]);
+  if(n.tele) L.push([n.teleDias, (Number(p.teleEur)||0)*(Number(p.jornadaPct)||100)/100, "Compensación Teletrabajo", null, n.tele, null]);
+  if(n.dietas) L.push([null,null,"Dietas",null,n.dietas,null]);
+  if(n.km) L.push([Number(n.nm.km)||0, KM[lastYear(KM,y)], "Kilometraje", null, n.km, null]);
+  const desTipo = p.contrato==="temporal"?1.70:1.65;
+  if(n.baseCC){
+    L.push([4.70, n.baseCC, "Cotización Cont. Comunes", null, null, n.ss.cc]);
+    L.push([n.meiT, n.baseCC, "Cotización MEI", null, null, n.ss.mei]);
+    L.push([desTipo, n.baseAT, "Cotización D+FP", null, null, r2(n.ss.des+n.ss.fp)]);
+  }
+  if(n.ss.he) L.push([4.70, n.heImporte, "Cotización Horas Extra", null, null, n.ss.he]);
+  if(n.irpf) L.push([n.irpfPct, n.sujeto, "Retención I.R.P.F.", null, null, n.irpf]);
+  const desEmp = p.contrato==="temporal"?6.70:5.50, atep=Number(p.atepPct)||0;
+  const emp = n.baseCC ? [["CC",n.baseCC,23.60],["MEI",n.baseCC,0.75],["IT/IMS",n.baseAT,atep],["Desempleo",n.baseAT,desEmp],["FP",n.baseAT,0.60],["FOGASA",n.baseAT,0.20]] : [];
+  if(n.heImporte) emp.push(["Horas extra",n.heImporte,23.60]);
+  const empV = emp.map(z=>[z[0], r2(z[1]*z[2]/100)]), totEmp = r2(empV.reduce((a,z)=>a+z[1],0));
+  if(empV.length){ L.push([null,null,"Coste SS Empresa",totEmp,null,null]); empV.forEach(z=>L.push([null,null,`<span class="rs">. Cot. SS Empresa ${z[0]}</span><span class="rd"></span><span class="rv">${e(z[1])}</span>`,null,null,null,true])); }
+  const totDev = n.bruto, totDed = r2(n.ssTot+n.irpf);
+  // Acumulados del año (hasta este mes, con la nómina completa de cada mes)
+  let acBase=0, acIrpf=0, acSS=0; for(let k=1;k<=m;k++){ const z=nominaMes(y,k); acBase+=z.sujeto; acIrpf+=z.irpf; acSS+=z.ssTot; }
+  const filas = L.map(r=>`<tr><td class="r">${r[0]!==null&&r[0]!==undefined?u(r[0]):""}</td><td class="r">${r[1]!==null&&r[1]!==undefined?e(r[1]):""}</td><td class="rc">${r[6]?`<div class="rsubrow">${r[2]}</div>`:esc(r[2])}</td><td class="r">${r[3]!==null?e(r[3]):""}</td><td class="r">${r[4]!==null?e(r[4]):""}</td><td class="r">${r[5]!==null?e(r[5]):""}</td></tr>`).join("");
+  const huecos = Math.max(0, 18-L.length);
+  const cat = p.trabCategoria || ("Grupo "+(GRUPOS[p.nivel]||"")+" · nivel "+p.nivel);
+  const contrato = p.contrato==="temporal" ? "Temporal" : "Ordinario Indefinido";
   return `<div class="rec">
   <div class="wm"><span>SIMULACIÓN</span></div>
-  <h1>RECIBO INDIVIDUAL JUSTIFICATIVO DEL PAGO DE SALARIOS${n.esExtra?" — GRATIFICACIÓN EXTRAORDINARIA":part==="ord"?" — NÓMINA ORDINARIA":""}</h1>
-  <div class="grid">
-    <div class="box"><div><b>Empresa:</b> ${esc(p.empNombre||"—")}</div><div><b>Domicilio:</b> ${esc(p.empDom||"—")}</div><div><b>CIF:</b> ${esc(p.empCif||"—")}</div><div><b>CCC:</b> ${esc(p.empCcc||"—")}</div></div>
-    <div class="box"><div><b>Trabajador/a:</b> ${esc(p.trabNombre||"—")}</div><div><b>NIF:</b> ${esc(p.trabNif||"—")}</div><div><b>Nº afiliación SS:</b> ${esc(p.trabNaf||"—")}</div><div><b>Categoría:</b> ${esc(p.trabPuesto||("Grupo "+GRUPOS[p.nivel]+", nivel "+p.nivel))}</div><div><b>Grupo cotización:</b> ${esc(p.grupoCot||"—")}</div><div><b>Antigüedad:</b> ${fd(p.fechaAntiguedad||p.fechaAlta)}</div></div>
-    <div class="box" style="grid-column:1/3"><b>${n.esExtra?"Periodo de devengo":"Periodo de liquidación"}:</b> del ${fd(desde)} al ${fd(fin)} (${n.esExtra?"paga de "+(m===6?"junio":m===12?"Navidad":periodo):periodo}) · <b style="min-width:0">Total días:</b> ${dias} · <b style="min-width:0">Convenio:</b> Mediación de seguros privados (estatal)</div>
+  <div class="rhd">
+    <div class="rhdl"><div class="remp">${x(p.empNombre)}</div><div>${x(p.empDom)}</div></div>
+    <div class="rhdr"><div class="rlab">C.I.F.</div><div>${x(p.empCif)}</div></div>
+    <div class="rhdr"><div class="rlab">Nº INSC. SEG. SOC.</div><div>${x(p.empCcc)}</div></div>
   </div>
-  <table style="margin-top:8px">
-    <tr><th>I. DEVENGOS</th><th class="r" style="width:90px"></th><th class="r" style="width:60px"></th><th class="r" style="width:95px">Importe (€)</th></tr>
-    <tr class="sec"><td colspan="4">1. Percepciones salariales</td></tr>
-    ${sal.map(x=>row(x[0],x[1])).join("")||'<tr><td colspan="4">—</td></tr>'}
-    <tr class="sec"><td colspan="4">2. Percepciones no salariales</td></tr>
-    ${noSal.map(x=>row(x[0],x[1])).join("")||'<tr><td colspan="4">—</td></tr>'}
-    <tr class="tot"><td colspan="3">A. TOTAL DEVENGADO</td><td class="r">${e(n.bruto)}</td></tr>
-    <tr><th>II. DEDUCCIONES</th><th class="r">Base (€)</th><th class="r">Tipo</th><th class="r">Importe (€)</th></tr>
-    <tr class="sec"><td colspan="4">1. Aportación del trabajador a las cotizaciones a la Seguridad Social y conceptos de recaudación conjunta</td></tr>
-    ${row("Contingencias comunes",n.ss.cc,n.baseCC,4.70)}
-    ${row("Mecanismo de Equidad Intergeneracional (MEI)",n.ss.mei,n.baseCC,n.meiT)}
-    ${row("Desempleo",n.ss.des,n.baseAT,desTipo)}
-    ${row("Formación profesional",n.ss.fp,n.baseAT,0.10)}
-    ${n.ss.he?row("Horas extraordinarias",n.ss.he,n.heImporte,4.70):""}
-    <tr><td colspan="3">Total aportaciones</td><td class="r">${e(n.ssTot)}</td></tr>
-    <tr class="sec"><td colspan="4">2. Impuesto sobre la Renta de las Personas Físicas</td></tr>
-    ${row("Retención IRPF",n.irpf,n.sujeto,n.irpfPct)}
-    <tr class="sec"><td colspan="4">3. Anticipos · 4. Valor de los productos recibidos en especie · 5. Otras deducciones</td></tr>
-    <tr><td colspan="3">—</td><td class="r">${e(0)}</td></tr>
-    <tr class="tot"><td colspan="3">B. TOTAL A DEDUCIR</td><td class="r neg">${e(n.ssTot+n.irpf)}</td></tr>
-    <tr class="tot"><td colspan="3" style="font-size:12px">LÍQUIDO TOTAL A PERCIBIR (A − B)</td><td class="r" style="font-size:12px">${e(n.neto)}</td></tr>
+  <table class="cab">
+    <tr><td colspan="3" style="width:46%"><div class="rlab">TRABAJADOR</div>${x(p.trabNombre)}</td><td colspan="2"><div class="rlab">PERIODO LIQUIDACIÓN</div>${fd(perIni)} - ${fd(perFin)}</td><td><div class="rlab">DÍAS</div>${dias}</td><td><div class="rlab">FECHA PAGO</div></td></tr>
+    <tr><td><div class="rlab">Nº AFILIACIÓN S.S.</div>${x(p.trabNaf)}</td><td colspan="2"><div class="rlab">N.I.F.</div>${x(p.trabNif)}</td><td colspan="2"><div class="rlab">ANTIGÜEDAD EMP.</div>${fd(p.fechaAntiguedad||p.fechaAlta)}</td><td colspan="2"><div class="rlab">G.T.</div>${x(p.grupoCot)}</td></tr>
+    <tr><td colspan="2"><div class="rlab">CENTRO DE TRABAJO</div>${x(p.centroTrab)}</td><td colspan="2"><div class="rlab">PUESTO DE TRABAJO</div>${x(p.trabPuesto)}</td><td colspan="3"><div class="rlab">CATEGORÍA PROFESIONAL</div>${esc(cat)}</td></tr>
+    <tr><td colspan="5"><div class="rlab rleft">CONTRATO</div><div class="rleft">${contrato}</div></td><td colspan="2"><div class="rlab">FINALIZA CONTRATO</div></td></tr>
   </table>
-  <div class="grid" style="margin-top:8px">
-    <div class="box sign">Firma y sello de la empresa</div>
-    <div class="box sign">Recibí<br><span class="small">Fecha: ____ / ____ / ________</span></div>
+  <table class="lin">
+    <tr><th style="width:11%">UNIDADES</th><th style="width:12%">PRECIO</th><th>CONCEPTOS</th><th style="width:9%"></th><th style="width:12%">DEVENGOS</th><th style="width:12%">DEDUCCIONES</th></tr>
+    ${filas}${'<tr class="vacia"><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(huecos)}
+  </table>
+  <table class="pie">
+    <tr><th>REM. TOTAL</th><th>PROR. PAGAS EXTRA</th><th>OTRAS PRORRATAS</th><th>BASE I.R.P.F.</th><th>BASE COTIZACIÓN</th><th>BASE DESEMPLEO</th><th>TOTAL DEVENGADO</th><th>TOTAL DEDUCIR</th></tr>
+    <tr><td>${e(n.esExtra?0:n.remMes)}</td><td>${e(n.esExtra?0:n.prorrBase)}</td><td>${e(0)}</td><td>${e(n.sujeto)}</td><td>${e(n.baseCC)}</td><td>${e(n.baseAT)}</td><td>${e(totDev)}</td><td>${e(totDed)}</td></tr>
+  </table>
+  <div class="rbot">
+  <table class="pie">
+    <tr><th colspan="5" class="racu">ACUMULADOS AÑO</th></tr>
+    <tr><th>BASE IMPONIBLE</th><th>RETEN. I.R.P.F.</th><th>RETEN. SEG. SOC.</th><th>PAGOS ESPECIE</th><th>RETEN. ESPECIE</th></tr>
+    <tr><td>${e(acBase)}</td><td>${e(acIrpf)}</td><td>${e(acSS)}</td><td>${e(0)}</td><td>${e(0)}</td></tr>
+  </table>
+  <table class="pie">
+    <tr><td class="liq"><div class="rlab">LÍQUIDO TOTAL A PERCIBIR</div><b>${e(n.neto)} €</b></td></tr>
+    <tr><th>ESPECIE NO REPERCUTIDA</th></tr>
+    <tr><td>${e(0)}</td></tr>
+  </table>
   </div>
-  <table style="margin-top:8px">
-    <tr><th colspan="2">DETERMINACIÓN DE LAS BASES DE COTIZACIÓN A LA SEGURIDAD SOCIAL Y CONCEPTOS DE RECAUDACIÓN CONJUNTA Y DE LA BASE SUJETA A RETENCIÓN DEL IRPF</th><th class="r">Tipo empresa</th><th class="r">Aportación empresa (€)</th></tr>
-    ${n.esExtra?`<tr><td colspan="4" class="small">La gratificación extraordinaria no cotiza en este recibo: se cotiza prorrateada en la base de cada nómina mensual (art. 147 LGSS).</td></tr>`:""}
-    <tr><td>1. Base de cotización por contingencias comunes<br><span class="small">Remuneración mensual ${e(remMes)} + prorrata pagas extraordinarias ${e(prorrBase)}</span></td><td class="r">${e(n.baseCC)}</td><td class="r">23,60 %</td><td class="r">${e(n.baseCC*0.236)}</td></tr>
-    <tr><td>MEI</td><td class="r">${e(n.baseCC)}</td><td class="r">0,75 %</td><td class="r">${e(n.baseCC*0.0075)}</td></tr>
-    <tr><td>2. Base de cotización por contingencias profesionales y conceptos de recaudación conjunta (AT y EP, desempleo, FP, FOGASA)</td><td class="r">${e(n.baseAT)}</td><td class="r"></td><td class="r"></td></tr>
-    <tr><td>&nbsp;&nbsp;AT y EP</td><td class="r">${e(n.baseAT)}</td><td class="r">según CNAE</td><td class="r">—</td></tr>
-    <tr><td>&nbsp;&nbsp;Desempleo</td><td class="r">${e(n.baseAT)}</td><td class="r">${fmtNum(desEmp,2)} %</td><td class="r">${e(n.baseAT*desEmp/100)}</td></tr>
-    <tr><td>&nbsp;&nbsp;Formación profesional</td><td class="r">${e(n.baseAT)}</td><td class="r">0,60 %</td><td class="r">${e(n.baseAT*0.006)}</td></tr>
-    <tr><td>&nbsp;&nbsp;Fondo de Garantía Salarial</td><td class="r">${e(n.baseAT)}</td><td class="r">0,20 %</td><td class="r">${e(n.baseAT*0.002)}</td></tr>
-    <tr><td>3. Cotización adicional por horas extraordinarias</td><td class="r">${e(n.heImporte)}</td><td class="r">${n.heImporte?"23,60 %":""}</td><td class="r">${n.heImporte?e(n.heImporte*0.236):""}</td></tr>
-    <tr><td>4. Base sujeta a retención del IRPF</td><td class="r">${e(n.sujeto)}</td><td class="r"></td><td class="r"></td></tr>
-    <tr class="tot"><td colspan="3">Total aportación empresa (sin AT y EP)</td><td class="r">${e(totEmp)}</td></tr>
-  </table>
-  <div class="aviso"><b>SIMULACIÓN — NO VÁLIDO COMO RECIBO OFICIAL.</b> Documento orientativo generado por la app "Mi control" con el convenio estatal de mediación de seguros privados y la normativa de cotización de ${y}. El IRPF se calcula con el porcentaje indicado por el usuario. La cotización por AT y EP depende de la actividad (CNAE) de la empresa y no se incluye. Generado el ${new Date().toLocaleDateString("es-ES")}.</div>
+  <div class="firma">FIRMA Y SELLO DE LA EMPRESA</div>
+  ${n.esExtra?`<div class="aviso" style="border-style:solid">La paga extra no cotiza aparte: se cotiza prorrateada en la base de cada nómina mensual (art. 147 LGSS).</div>`:""}
+  <div class="aviso"><b>SIMULACIÓN — NO VÁLIDO COMO RECIBO OFICIAL.</b> Cálculo orientativo de la app "Mi control" (convenio estatal de mediación de seguros privados y cotización de ${y}). El IRPF usa el porcentaje indicado en Ajustes. Generado el ${new Date().toLocaleDateString("es-ES")}.</div>
 </div>`;
 }
 const PDF_LIBS=[
@@ -879,15 +918,15 @@ async function descargarPDF(){
 let reciboPart = "all";
 function abrirRecibo(part){
   const n0 = nominaMes(cur.y,cur.m);
-  if(part) reciboPart = part; else reciboPart = n0.paga ? (S.perfil.reciboSeparado!==false?"ord":"all") : "all";
+  if(part) reciboPart = part; else reciboPart = n0.paga ? (S.perfil.reciboSeparado===true?"ord":"all") : "all";
   if(!n0.paga) reciboPart="all";
   const html = reciboHTML(cur.y,cur.m,reciboPart);
   document.getElementById("printArea").innerHTML = `<style>${RECIBO_CSS}</style>${html}`;
   const sh=document.getElementById("sheet");
   sh.innerHTML = `<h3>Recibo de ${monthName(cur.y,cur.m)}</h3>
-    <div class="note" style="margin-top:0">Formato del recibo de salarios oficial (Orden ESS/2098/2014). Rellena los datos de empresa y trabajador en Ajustes → Datos para el recibo.</div>
-    ${n0.paga?`<div class="cal-mode" style="margin-top:10px"><button data-recpart="ord" class="${reciboPart==="ord"?"on":""}">Nómina</button><button data-recpart="extra" class="${reciboPart==="extra"?"on":""}">Paga extra</button><button data-recpart="all" class="${reciboPart==="all"?"on":""}">Un solo recibo</button></div>
-    <div class="note">Este mes incluye paga extra. Muchas empresas hacen dos recibos (nómina y paga extra); otras, uno solo. Elige cómo verlo y exportarlo.</div>`:""}
+    <div class="note" style="margin-top:0">Mismo formato que tu nómina de empresa. Los datos de empresa y trabajador se rellenan en Ajustes → Datos para el recibo.</div>
+    ${n0.paga?`<div class="cal-mode" style="margin-top:10px"><button data-recpart="all" class="${reciboPart==="all"?"on":""}">Un solo recibo</button><button data-recpart="ord" class="${reciboPart==="ord"?"on":""}">Solo nómina</button><button data-recpart="extra" class="${reciboPart==="extra"?"on":""}">Solo paga extra</button></div>
+    <div class="note">Este mes incluye paga extra. Tu empresa la paga en el mismo recibo ("Un solo recibo"); si quieres, puedes verla por separado.</div>`:""}
     <div class="btns" style="margin:10px 0"><button class="btn" data-act="recPrint">Imprimir / PDF</button><button class="btn sec" data-act="recDown">Descargar PDF</button></div>
     <div style="overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff"><style>${RECIBO_CSS}</style>${html}</div>
     <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`;
@@ -905,7 +944,7 @@ function vNomina(){
     <div class="kpi"><div class="l">Neto estimado</div><div class="v">${eur(n.neto)}</div><div class="s">${real!==null?`real ${eur(real)} (<span class="${diff<0?"neg":"pos"}">${diff>=0?"+":""}${eur(diff)}</span>)`:"añade tu neto real abajo"}</div></div>
   </div>
   ${real!==null && Math.abs(diff)>5?`<div class="alert ${diff<0?"bad":"info"}">Tu neto real difiere ${eur(Math.abs(diff))} de la estimación.${diff>0&&(n.fM<1||(altaF()&&altaF().slice(0,4)===String(cur.y)))?" En el año de alta es normal: la empresa calcula la retención solo con lo que cobras ese año, mientras que la app aplica el tipo anual a propósito.":" Revisa conceptos, horas extra, IRPF y si la empresa prorratea las pagas."}</div>`:""}
-  ${n.paga?(()=>{ const o=parteNomina(n,"ord"), x=parteNomina(n,"extra"); return `<div class="card"><h2>Este mes: dos recibos</h2>
+  ${n.paga?(()=>{ const o=parteNomina(n,"ord"), x=parteNomina(n,"extra"); return `<div class="card"><h2>Este mes incluye la paga extra de ${n.pg&&n.pg.sem===1?"junio":n.pg&&n.pg.sem===2?"Navidad":"este periodo"}</h2>
     <div class="row"><span class="k">Nómina ordinaria · bruto ${eur(o.bruto)}</span><span>neto <b>${eur(o.neto)}</b></span></div>
     <div class="row"><span class="k">Paga extra${n.fPaga<1?" (proporcional)":""} · bruto ${eur(x.bruto)}</span><span>neto <b>${eur(x.neto)}</b></span></div>
     <div class="row tot"><span class="k">Total del mes</span><span>${eur(n.neto)}</span></div>
@@ -1052,11 +1091,12 @@ function vAjustes(){
   <div class="card"><h2>Nómina</h2>
     <div class="grid2">
       <div><label>Retención IRPF anual (%)</label><input type="number" step="0.01" inputmode="decimal" data-p="irpf" value="${esc(p.irpf)}"></div>
-      <div><label>Pagas extra en los meses</label><input type="text" data-p="mesesExtra" value="${esc((p.mesesExtra||[]).join(", "))}" placeholder="6, 12"></div>
+      <div><label>Pagas extra en los meses</label><input type="text" data-p="mesesExtra" value="${esc((p.mesesExtra||[]).join(", "))}" placeholder="6, 11"></div>
     </div>
     <div class="note">Pon el tipo que te correspondería con <b>un año completo de salario</b>. La app lo aplica todos los meses, también en el de alta, para no darte un neto más alto del real. Para calcularlo, usa el Servicio de cálculo de retenciones de la Agencia Tributaria (sede.agenciatributaria.gob.es) con tu salario anual y tu situación personal, o copia el de tu primera nómina de un mes completo. Si un mes quieres usar otro tipo, ponlo en Nómina → IRPF % de este mes.</div>
     <label class="check"><input type="checkbox" data-p="prorrata" ${p.prorrata?"checked":""}> Cobro las pagas extra prorrateadas</label>
-    <div class="note"><b>Convenio (art. 43):</b> pagas extra el 15 de junio y el 15 de diciembre, salvo que se acuerde prorratearlas. Cada una incluye el salario base, el PAE, el CAI, el complemento por experiencia y el complemento personal. Si entras o sales durante el año, cobras la parte proporcional.</div>
+    <div class="note"><b>Convenio (art. 43):</b> cada paga extra se devenga por semestre (la de junio, de enero a junio; la de Navidad, de julio a diciembre) y el convenio fija su pago el 15 de junio y el 15 de diciembre, aunque la empresa puede adelantarla (p. ej. en noviembre). Con dos pagas, la app calcula cada una por su semestre aunque la cobres antes, contando meses de 30 días como la nómina. Si entras o sales durante el año, cobras la parte proporcional.</div>
+    <label class="check"><input type="checkbox" data-p="reciboSeparado" ${p.reciboSeparado?"checked":""}> Mi empresa hace un recibo aparte para la paga extra</label>
     <div class="grid2">
       <div><label>Horas extra</label><select data-p="heModo">${opt("pago","Se pagan",p.heModo)}${opt("descanso","Se compensan con descanso",p.heModo)}</select></div>
       <div><label>Recargo hora extra (%)</label><input type="number" inputmode="decimal" data-p="heRecargo" value="${esc(p.heRecargo)}"></div>
@@ -1090,11 +1130,13 @@ function vAjustes(){
   <div class="card"><h2>Datos para el recibo</h2>
     <div class="note" style="margin-top:0">Solo se usan para el recibo exportable y se guardan únicamente en este dispositivo.</div>
     <label>Empresa</label><input type="text" data-p="empNombre" value="${esc(p.empNombre)}">
-    <div class="grid2"><div><label>CIF</label><input type="text" data-p="empCif" value="${esc(p.empCif)}"></div><div><label>Código cuenta cotización</label><input type="text" data-p="empCcc" value="${esc(p.empCcc)}"></div></div>
+    <div class="grid2"><div><label>CIF</label><input type="text" data-p="empCif" value="${esc(p.empCif)}"></div><div><label>Nº inscripción Seg. Social (CCC)</label><input type="text" data-p="empCcc" value="${esc(p.empCcc)}"></div></div>
     <label>Domicilio de la empresa</label><input type="text" data-p="empDom" value="${esc(p.empDom)}">
     <label>Nombre y apellidos</label><input type="text" data-p="trabNombre" value="${esc(p.trabNombre)}">
     <div class="grid2"><div><label>NIF</label><input type="text" data-p="trabNif" value="${esc(p.trabNif)}"></div><div><label>Nº afiliación SS</label><input type="text" data-p="trabNaf" value="${esc(p.trabNaf)}"></div></div>
-    <div class="grid2"><div><label>Categoría / puesto</label><input type="text" data-p="trabPuesto" value="${esc(p.trabPuesto)}" placeholder="Grupo II.B, nivel 3"></div><div><label>Grupo de cotización</label><input type="text" data-p="grupoCot" value="${esc(p.grupoCot)}" placeholder="p. ej. 3"></div></div>
+    <div class="grid2"><div><label>Puesto de trabajo</label><input type="text" data-p="trabPuesto" value="${esc(p.trabPuesto)}" placeholder="p. ej. Gerente contabilidad"></div><div><label>Categoría profesional</label><input type="text" data-p="trabCategoria" value="${esc(p.trabCategoria)}" placeholder="p. ej. Grupo II. Subgr II.B"></div></div>
+    <div class="grid2"><div><label>Centro de trabajo</label><input type="text" data-p="centroTrab" value="${esc(p.centroTrab)}"></div><div><label>Cotización AT y EP de la empresa (%)</label><input type="number" step="0.01" inputmode="decimal" data-p="atepPct" value="${esc(p.atepPct)}"></div></div>
+    <div class="grid2"><div><label>Grupo de cotización</label><input type="text" data-p="grupoCot" value="${esc(p.grupoCot)}" placeholder="G.T. de tu nómina, p. ej. 5"></div></div>
   </div>
   <div class="card"><h2>Copia de seguridad</h2>
     <div class="btns"><button class="btn sec" data-act="export">Descargar copia</button><button class="btn ghost" data-act="import">Restaurar copia</button></div>
@@ -1226,7 +1268,7 @@ document.addEventListener("change", ev=>{
       lsSave(); render(); setStatus("Copia restaurada"); }catch(e){ setStatus("El archivo no es una copia válida",true); } }); el.value=""; return; }
   if(el.dataset.p){
     const k=el.dataset.p; let v = el.type==="checkbox"?el.checked:el.value;
-    if(["nivel","sbManual","cpeAnios","pae","otros","jornadaPct","irpf","heRecargo","teleEur","vacAnterior","vacBase","brutoAnual","numPagas","varPct","varCumpl","varMes","pausaDef","pausaMin","teleDias","varConvPct","varDesde"].includes(k)) v = v===""?0:Number(v);
+    if(["nivel","sbManual","cpeAnios","pae","otros","jornadaPct","irpf","heRecargo","teleEur","vacAnterior","vacBase","brutoAnual","numPagas","varPct","varCumpl","varMes","pausaDef","pausaMin","teleDias","varConvPct","varDesde","atepPct"].includes(k)) v = v===""?0:Number(v);
     if(k==="mesesExtra"||k==="veranoMeses") v = String(v).split(/[^0-9]+/).map(Number).filter(n=>n>=1&&n<=12);
     if(k==="veranoHoras"){ const h=Number(v)||0; S.perfil.horasVerano={0:0,1:h,2:h,3:h,4:h,5:h,6:0}; save("perfil"); render(); return; }
     if(k==="cpeAnios") v=Math.min(10,Math.max(0,v));
