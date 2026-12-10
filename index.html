@@ -229,7 +229,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v22";
+const APP_VERSION = "v23";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -593,7 +593,7 @@ function vInicio(){
   return `${fichaje}
   <div class="kpis">
     <div class="kpi"><div class="l">Horas del mes</div><div class="v">${fmtH(h.trab)}</div><div class="s">de ${fmtH(h.teor)} teóricas</div></div>
-    <div class="kpi"><div class="l">Saldo del mes</div><div class="v ${h.saldo>=0?"pos":"neg"}">${h.saldo>=0?"+":""}${fmtH(h.saldo)}</div><div class="s">${h.sinReg?h.sinReg+" días laborables sin registrar":(h.saldo>0?"posibles horas extra":"en los días registrados")}</div></div>
+    <div class="kpi" data-act="desglose" style="cursor:pointer"><div class="l">Saldo del mes <span style="opacity:.6">›</span></div><div class="v ${h.saldo>=0?"pos":"neg"}">${h.saldo>=0?"+":""}${fmtH(h.saldo)}</div><div class="s">${h.sinReg?h.sinReg+" días laborables sin registrar":(h.saldo>0?"posibles horas extra":"en los días registrados")} · toca para ver el detalle</div></div>
     <div class="kpi"><div class="l">Vacaciones ${cur.y}</div><div class="v">${num(va.pend,va.pend%1?1:0)} d</div><div class="s">pendientes de ${num(va.derecho+va.anterior,(va.derecho+va.anterior)%1?1:0)}</div></div>
     <div class="kpi"><div class="l">Neto estimado</div><div class="v">${eur(n.neto)}</div><div class="s">${n.extraMes?"incluye paga extra":"bruto "+eur(n.bruto)}</div></div>
   </div>
@@ -1187,9 +1187,10 @@ function setDay(date, obj){
 
 /* ============================ EVENTOS ============================ */
 document.addEventListener("click", ev=>{
-  const b=ev.target.closest("button,[data-day],[data-cal],[data-act]"); if(!b) return;
+  const b=ev.target.closest("button,[data-day],[data-cal],[data-act],[data-desg]"); if(!b) return;
   if(b.dataset.tab){ tab=b.dataset.tab; render(); window.scrollTo(0,0); return; }
   if(b.dataset.day){ openDay(b.dataset.day); return; }
+  if(b.dataset.desg){ const d=b.dataset.desg; closeSheetSilencioso(); tab="horas"; cur.y=+d.slice(0,4); cur.m=+d.slice(5,7); render(); window.scrollTo(0,0); openDay(d); return; }
   if(b.dataset.recpart){ abrirRecibo(b.dataset.recpart); return; }
   if(b.dataset.calmode){ calMode=b.dataset.calmode; render(); return; }
   if(b.dataset.cal){ calTap(b.dataset.cal); return; }
@@ -1217,6 +1218,7 @@ document.addEventListener("click", ev=>{
   }
   if(a==="dayDel"){ setDay(b.dataset.d,null); closeSheet(); }
   if(a==="dayClose"){ closeSheet(); }
+  if(a==="desglose"){ abrirDesglose(); }
   if(a==="vacAdd"||a==="vacDel"){
     const d1=document.getElementById("vDesde").value, d2=document.getElementById("vHasta").value||d1;
     if(!d1){ setStatus("Elige la fecha de inicio",true); return; }
@@ -1299,6 +1301,29 @@ function aplicarCopia(modo){
   setStatus("Copia restaurada");
   const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}. ${nuevo?"También se han copiado tus ajustes, porque este móvil no tenía.":"Tus ajustes no han cambiado."}`;
   banner(`<div class="alert info">${msg}</div>`); setTimeout(()=>banner(""),12000);
+}
+function abrirDesglose(){
+  const y=cur.y, m=cur.m, tk=todayKey(), filas=[]; let tot=0, abierto=null;
+  for(let d=1; d<=daysIn(y,m); d++){
+    const date=`${y}-${pad(m)}-${pad(d)}`, e=dayEntry(date);
+    if(!e || !e.e) continue;
+    if(!e.s){ abierto=date; continue; }
+    const t=tipoOf(date,e), td=NEUTROS.includes(t)?0:teorDia(date), w=workedOf(e), dif=w-td; tot+=dif;
+    filas.push({date,e,w,td,dif});
+  }
+  const sg=v=>(v>=0.0001?"+":v<=-0.0001?"−":"")+fmtH(Math.abs(v)), col=v=>v>0.0001?"var(--ok)":v<-0.0001?"var(--bad)":"inherit";
+  const h=horasMes(y,m,false);
+  const sh=document.getElementById("sheet");
+  sh.innerHTML=`<h3>Saldo de ${monthName(y,m)}</h3>
+    <div class="note" style="margin-top:0">Cada día: trabajado (salida − entrada − pausa) menos las horas teóricas de tu horario. Toca un día para verlo o corregirlo.</div>
+    <div style="margin-top:8px">${filas.length?filas.map(f=>{ const dw=DOW[new Date(f.date+"T12:00:00").getDay()];
+      return `<div class="row" data-desg="${f.date}" style="cursor:pointer"><span class="k"><b>${dw} ${+f.date.slice(8,10)}</b> · ${f.e.e}–${f.e.s}${f.e.p?` · ${f.e.p}′`:""}<br><span style="font-size:12px">${fmtH(f.w)} trabajadas de ${fmtH(f.td)}</span></span><span style="color:${col(f.dif)};font-weight:700">${sg(f.dif)}</span></div>`; }).join("")
+      :`<div class="note">Este mes aún no hay días con entrada y salida.</div>`}</div>
+    <div class="row tot" style="margin-top:6px"><span class="k">Total del mes</span><span style="color:${col(tot)};font-weight:700">${sg(tot)}</span></div>
+    ${Math.abs(tot-h.saldo)>0.01?`<div class="alert warn">El total no coincide con el saldo (${sg(h.saldo)}). Avísame.</div>`:""}
+    ${abierto?`<div class="note">El ${+abierto.slice(8,10)} tiene entrada sin salida: ese día aún no cuenta en el saldo.</div>`:""}
+    <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`;
+  document.getElementById("sheetbg").classList.add("on");
 }
 function openImport(){ const sh=document.getElementById("sheet"); sh.innerHTML=`<h3>Restaurar datos</h3><div class="note">Pega una copia de seguridad. Después podrás elegir cómo restaurarla.</div><textarea id="impTxt" rows="8"></textarea><div class="btns" style="margin-top:10px"><button class="btn" data-act="doImport">Restaurar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>`; document.getElementById("sheetbg").classList.add("on"); }
 document.getElementById("sheetbg").addEventListener("click",ev=>{ if(ev.target.id==="sheetbg") closeSheet(); });
