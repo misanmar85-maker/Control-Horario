@@ -34,7 +34,7 @@ header .sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden
 .eyebtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0}
 .eyebtn svg{width:18px;height:18px}
 body.oculto .eyebtn{color:var(--accent);border-color:var(--accent)}
-body.oculto input[data-p=brutoAnual],body.oculto input[data-p=sbManual],body.oculto input[data-p=pae],body.oculto input[data-p=otros],body.oculto input[data-nm]{filter:blur(6px)}
+body.oculto input[data-p=brutoAnual],body.oculto input[data-p=sbManual],body.oculto input[data-p=pae],body.oculto input[data-p=otros],body.oculto input[data-nm],body.oculto input[data-varanio=eur]{filter:blur(6px)}
 .monthnav{display:flex;align-items:center;gap:6px}
 .monthnav button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
 .monthnav span{min-width:108px;text-align:center;font-weight:600;font-size:14px;text-transform:capitalize}
@@ -270,7 +270,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v30";
+const APP_VERSION = "v31";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -510,21 +510,28 @@ function nominaMes(y,m){
   const paga = extraMes ? r2(extraUnit*fPaga) : 0;
   const variable = Number(nm.variable)||0;
   const fijoAnualRef = ba>0 ? ba : (fijos*12+extraUnit*nEx);
-  const varAnual = fijoAnualRef*(Number(p.varPct)||0)/100*(Number(p.varCumpl)||0)/100;
+  // v31: el cumplimiento (%) o el importe real (€) se pueden indicar por año de objetivos en Ajustes (p.varAnio)
+  const varDe = ay => { const va=(p.varAnio||{})[ay]||{}, eur=(va.eur!==undefined&&va.eur!=="")?Number(va.eur):null, pc=(va.pct!==undefined&&va.pct!=="")?Number(va.pct):null;
+    const cumpl = pc!==null ? pc : (Number(p.varCumpl)||0);
+    return {eur, pc, cumpl, anual: eur!==null ? eur : fijoAnualRef*(Number(p.varPct)||0)/100*cumpl/100}; };
+  const anioObj = p.varPago==="anual" ? y-1 : y, vo = varDe(anioObj);
+  const varAnual = varDe(y).anual; // variable que genera este año: se usa para la base de cotización prorrateada
   let varProg = 0;
-  if(varAnual>0){
-    if(p.varPago==="mensual") varProg = varAnual/12;
-    else if(p.varPago==="trimestral") varProg = [3,6,9,12].includes(m) ? varAnual/4 : 0;
-    else varProg = m===Number(p.varMes) ? varAnual : 0;
-    // proporción: anual = objetivos del año anterior; mensual/trimestral = periodo en curso
-    if(p.varPago==="mensual") varProg*=fM;
-    else if(p.varPago==="trimestral") varProg*=fracServicio(`${y}-${pad(m-2)}-01`, finMes(y,m));
-    else if(varProg) varProg*=fracServicio(`${y-1}-01-01`,`${y-1}-12-31`);
-    const anioObj = p.varPago==="anual" ? y-1 : y;
+  if(vo.anual>0){
+    if(p.varPago==="mensual") varProg = vo.anual/12;
+    else if(p.varPago==="trimestral") varProg = [3,6,9,12].includes(m) ? vo.anual/4 : 0;
+    else varProg = m===Number(p.varMes) ? vo.anual : 0;
+    // proporción: anual = objetivos del año anterior; mensual/trimestral = periodo en curso. Un importe real no se prorratea.
+    if(vo.eur===null){
+      if(p.varPago==="mensual") varProg*=fM;
+      else if(p.varPago==="trimestral") varProg*=fracServicio(`${y}-${pad(m-2)}-01`, finMes(y,m));
+      else if(varProg) varProg*=fracServicio(`${y-1}-01-01`,`${y-1}-12-31`);
+    }
     if(Number(p.varDesde) && anioObj < Number(p.varDesde)) varProg=0;
   }
   const varEnBase = !(Number(p.varDesde) && y < Number(p.varDesde));
   const varObj = (nm.varReal!==undefined && nm.varReal!=="") ? Number(nm.varReal) : varProg;
+  const varSrc = (nm.varReal!==undefined && nm.varReal!=="") ? "importe cobrado en Nómina" : vo.eur!==null ? `importe real objetivos ${anioObj}` : `${num(Number(p.varPct)||0,1)} % × ${num(vo.cumpl,0)} % ${vo.pc!==null?"cumplimiento":"previsto"} objetivos ${anioObj}`;
   const varConvAnual = SB[ty][nivel]*14*pct*(Number(p.varConvPct)||0)/100;
   // Art. 48.8: proporcional a la permanencia en el año, contando desde el día 1 del mes siguiente a la incorporación
   let fConv=1; if(altaF()){ const ay=+altaF().slice(0,4), am=+altaF().slice(5,7); if(ay===y) fConv=Math.max(0,12-am)/12; else if(ay>y) fConv=0; }
@@ -557,7 +564,7 @@ function nominaMes(y,m){
   const irpfPct = (nm.irpfPct!==undefined && nm.irpfPct!=="") ? Number(nm.irpfPct) : (Number(p.irpf)||0);
   const irpf = r2(sujeto*irpfPct/100);
   const neto = bruto-ssTot-irpf;
-  return {irpfPct,fM,fPaga,y:ty,varConv,varConvAnual,teleSrc,varAnual,varProg,varObj,fijoAnualRef,ba,nP,nEx,mejora:mejoraM,mejoraU:mejora,sbU:sb,cpeU:cpe,paeU:pae,otrosU:otros,complSMIU:complSMI,fMx,pg,remMes,prorrBase,sbConv,sb:sbM,cpe:cpeM,pae:paeM,otros:otrosM,complSMI:smiM,fijos,extraUnit,anual:fijos*12+extraUnit*nEx,prorrata,paga,extraMes,heHoras,heImporte,precioHora,variable,km,kmExceso,dietas,teleDias,tele,bruto,baseCC,baseAT,ss,ssTot,meiT,sujeto,irpf,neto,warn,nm,h};
+  return {irpfPct,fM,fPaga,y:ty,varConv,varConvAnual,teleSrc,varAnual,varProg,varObj,varSrc,fijoAnualRef,ba,nP,nEx,mejora:mejoraM,mejoraU:mejora,sbU:sb,cpeU:cpe,paeU:pae,otrosU:otros,complSMIU:complSMI,fMx,pg,remMes,prorrBase,sbConv,sb:sbM,cpe:cpeM,pae:paeM,otros:otrosM,complSMI:smiM,fijos,extraUnit,anual:fijos*12+extraUnit*nEx,prorrata,paga,extraMes,heHoras,heImporte,precioHora,variable,km,kmExceso,dietas,teleDias,tele,bruto,baseCC,baseAT,ss,ssTot,meiT,sujeto,irpf,neto,warn,nm,h};
 }
 
 /* Fracción del periodo [ini, fin] (fechas "AAAA-MM-DD", inclusive) en la que hay relación laboral */
@@ -1186,7 +1193,7 @@ function vNomina(){
     ${n.prorrata?L("Prorrata pagas extra",eur(n.prorrata)):""}
     ${n.paga?L("Paga extraordinaria",eur(n.paga)):""}
     ${n.heImporte?L(`Horas extra (${num(n.heHoras,2)} h × ${eur(n.precioHora*(1+(Number(p.heRecargo)||0)/100))})`,eur(n.heImporte)):""}
-    ${n.varObj?L(`Variable por objetivos${n.nm.varReal!==undefined&&n.nm.varReal!==""?" (importe real)":""}`,eur(n.varObj)):""}
+    ${n.varObj?L(`Variable por objetivos (${esc(n.varSrc)})`,eur(n.varObj)):""}
     ${n.varConv?L(`Incremento salarial variable convenio (${num(Number(p.varConvPct)||0,2)} %)`,eur(n.varConv)):""}
     ${n.variable?L("Otros variables / comisiones",eur(n.variable)):""}
     ${n.tele?L(`Compensación teletrabajo (${n.teleDias} días, ${n.teleSrc})`,eur(n.tele)):""}
@@ -1213,11 +1220,11 @@ function vNomina(){
       ${L(`Retribución fija anual (${n.nP} pagas)`,eur(n.anual))}${L("Precio hora ordinaria",eur(n.precioHora))}
     </details>
   </div>
-  ${(()=>{ let b=0,nt=0,ss=0,ir=0,vr=0,tl=0,td=0,vc=0; for(let mm=1;mm<=12;mm++){ const x=nominaMes(cur.y,mm); vc+=x.varConv; b+=x.bruto; nt+=x.neto; ss+=x.ssTot; ir+=x.irpf; vr+=x.varObj; tl+=x.tele; td+=x.teleDias; }
+  ${(()=>{ let b=0,nt=0,ss=0,ir=0,vr=0,tl=0,td=0,vc=0; const vs=new Set(); for(let mm=1;mm<=12;mm++){ const x=nominaMes(cur.y,mm); vc+=x.varConv; b+=x.bruto; nt+=x.neto; ss+=x.ssTot; ir+=x.irpf; vr+=x.varObj; if(x.varObj) vs.add(x.varSrc); tl+=x.tele; td+=x.teleDias; }
     return `<div class="card"><h2>Resumen anual ${cur.y}</h2>
     <div class="kpis" style="margin-bottom:8px"><div class="kpi"><div class="l">Bruto anual</div><div class="v">${eur(b)}</div></div><div class="kpi"><div class="l">Neto anual</div><div class="v pos">${eur(nt)}</div><div class="s">≈ ${eur(nt/14)} por paga (14 pagas)</div></div></div>
     ${L("Fijo anual",eur(n.fijoAnualRef))}
-    ${L(`Variable objetivos (${num(Number(p.varPct)||0,1)} % × ${num(Number(p.varCumpl)||0,0)} % cumplimiento)`,eur(vr))}
+    ${L(`Variable objetivos (${vs.size?esc([...vs].join("; ")):"no se cobra este año"})`,eur(vr))}
     ${vc?L("Incremento variable convenio (septiembre)",eur(vc)):""}
     ${tl?L(`Compensación teletrabajo (${td} días)`,eur(tl)):""}
     ${L("Bruto anual estimado",eur(b),"tot")}
@@ -1280,6 +1287,13 @@ function vAjustes(){
       <div><label>Primer año que genera variable</label><input type="number" inputmode="numeric" data-p="varDesde" value="${esc(p.varDesde||"")}" placeholder="desde el alta"></div>
       <div><label>Mes de pago</label><select data-p="varMes" ${p.varPago!=="anual"?"disabled":""}>${[1,2,3,4,5,6,7,8,9,10,11,12].map(mm=>opt(mm,new Date(2026,mm-1,1).toLocaleDateString("es-ES",{month:"long"}),p.varMes)).join("")}</select></div>
     </div>
+    ${Number(p.varPct)>0?(()=>{ const hoyY=new Date().getFullYear(), altaY=altaF()?+altaF().slice(0,4):hoyY, ini=Number(p.varDesde)||altaY, fin=Math.max(ini,hoyY+1), va=p.varAnio||{};
+      const cuando=a=>p.varPago==="anual"?`se cobra en ${new Date(2026,(Number(p.varMes)||2)-1,1).toLocaleDateString("es-ES",{month:"long"})} de ${a+1}`:`se cobra durante ${a}`;
+      let filas=""; for(let a=ini;a<=fin;a++){ const v=va[a]||{};
+        filas+=`<div style="margin-top:8px"><div style="font-size:13px;font-weight:600">Objetivos ${a} <span style="font-weight:400;color:var(--muted)">(${cuando(a)})</span></div>
+        <div class="grid2"><div><label style="margin-top:4px">Cumplimiento %</label><input type="number" step="1" inputmode="decimal" data-varanio="pct" data-y="${a}" value="${esc(v.pct??"")}" placeholder="${esc(num(Number(p.varCumpl)||0,0))} (previsto)"></div>
+        <div><label style="margin-top:4px">o importe real €</label><input type="number" step="0.01" inputmode="decimal" data-varanio="eur" data-y="${a}" value="${esc(v.eur??"")}" placeholder="—"></div></div></div>`; }
+      return `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:6px"><div style="font-size:13px;color:var(--muted)">Cumplimiento real por año. Deja vacío para usar el previsto. Si pones el importe, manda sobre el %. Si además anotas lo cobrado en Nómina, manda lo de Nómina.</div>${filas}</div>`; })():""}
     <div class="note">${Number(p.varPct)>0?`Variable previsto: <b>${eur((Number(p.brutoAnual)||0)*(Number(p.varPct)||0)/100*(Number(p.varCumpl)||0)/100)}</b> al año${Number(p.brutoAnual)>0?"":" (sobre el fijo del convenio)"}. `:""}Se cobra en febrero y la app lo trata como el variable de los objetivos del año anterior, proporcional al tiempo que trabajaste ese año. Si entras a final de año, el primer febrero cobrarás solo la parte proporcional. Confirma con tu empresa cómo lo calcula; puedes cambiar el mes. Cuando lo cobres, anota el importe real en Nómina para ese mes.</div>
   </div>
   <div class="card"><h2>Incremento salarial variable del convenio</h2>
@@ -1626,6 +1640,9 @@ document.addEventListener("change", ev=>{
   }
   if(el.dataset.vacanio){ const k=el.dataset.vacanio==="base"?"vacBaseAnio":"vacAntAnio", y=el.dataset.y; S.perfil[k]={...(S.perfil[k]||{})};
     if(el.value==="") delete S.perfil[k][y]; else S.perfil[k][y]=Number(el.value)||0; save("perfil"); render(); return; }
+  if(el.dataset.varanio){ const y=el.dataset.y, k=el.dataset.varanio; S.perfil.varAnio={...(S.perfil.varAnio||{})}; const o={...(S.perfil.varAnio[y]||{})};
+    if(el.value==="") delete o[k]; else o[k]=Number(el.value)||0;
+    if(Object.keys(o).length) S.perfil.varAnio[y]=o; else delete S.perfil.varAnio[y]; save("perfil"); render(); return; }
   if(el.dataset.cumplealt){ S.perfil.cumpleAlt={...(S.perfil.cumpleAlt||{})}; if(el.value) S.perfil.cumpleAlt[el.dataset.cumplealt]=el.value; else delete S.perfil.cumpleAlt[el.dataset.cumplealt]; save("perfil"); render(); return; }
   if(el.dataset.hd!==undefined){ S.perfil.horasDia={...S.perfil.horasDia,[el.dataset.hd]:Number(el.value)||0}; save("perfil"); render(); }
   if(el.dataset.nm){
