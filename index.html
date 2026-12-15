@@ -42,8 +42,9 @@ body.oculto input[data-p=brutoAnual],body.oculto input[data-p=sbManual],body.ocu
 .mini .mt{flex:1;min-width:0}
 .mini .ml{font-size:12px;color:var(--muted)}
 .mini .mv{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini .mbar{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
-.mini .mbar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.mini .mbar{display:flex;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+.mini .mbar i{display:block;height:100%;background:var(--accent)}
+.mini .mbar i.x{background:var(--bad)}
 .mini .btn{width:auto;padding:9px 12px;font-size:14px;flex:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:0 0 12px}
 .card h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
@@ -267,7 +268,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v27";
+const APP_VERSION = "v28";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -595,24 +596,38 @@ function pagaDelMes(y,m){
   return {...per, frac, dias, total};
 }
 
-/* ============================ MINI WIDGET (v24) ============================ */
-// Tarjeta compacta del fichaje de hoy, arriba de todas las pestañas menos Inicio (que ya tiene la tarjeta completa).
+/* ============================ MINI WIDGET (v24, v28) ============================ */
+// Tarjeta compacta del fichaje de hoy, solo en la pestaña Horas.
+// La barra va en azul hasta las horas previstas; si te pasas, el exceso va en rojo, en proporción.
+function miniBar(hecho, previsto){ // minutos
+  if(previsto<=0) return hecho>0 ? `<i class="x" style="width:100%"></i>` : "";
+  if(hecho<=previsto) return `<i style="width:${Math.max(0,hecho/previsto*100).toFixed(1)}%"></i>`;
+  const tot=hecho, a=previsto/tot*100;
+  return `<i style="width:${a.toFixed(1)}%"></i><i class="x" style="width:${(100-a).toFixed(1)}%"></i>`;
+}
 function miniHTML(){
-  const tk=todayKey(), e=dayEntry(tk), t=teorDia(tk), nowM=toMin(hhmm());
-  let label, value, pct=0, btn;
+  const tk=todayKey(), e=dayEntry(tk), t=teorDia(tk), nowM=toMin(hhmm()), plan=Math.round(t*60);
+  let label, value, bar="", btn;
   if(!e||!e.e){ label = t>0 ? `Hoy · jornada de ${fmtH(t)}` : "Hoy · sin horas previstas"; value="Sin fichar"; btn=`<button class="btn" data-act="in">Entrada</button>`; }
   else if(!e.s){
     const pa = esPartida(tk) ? (e.p!==undefined?Number(e.p):Number(S.perfil.pausaDef)||0) : 0;
-    const sal = salidaPrevista(e,tk,pa);
-    if(sal){ const ini=toMin(e.e), fin=ini+Math.round(t*60)+pa, q=Math.max(0,fin-nowM);
-      pct=Math.min(100,Math.max(0,(nowM-ini)/Math.max(1,fin-ini)*100));
-      label=`Entrada ${e.e} · salida prevista`; value=`${sal} · quedan ${Math.floor(q/60)} h ${pad(q%60)} min`; }
-    else { label="En jornada"; value=`Entrada ${e.e}`; }
+    const sal = salidaPrevista(e,tk,pa), ini=toMin(e.e), fin=ini+plan+pa;
+    let dentro=nowM-ini; if(dentro<0) dentro+=1440;
+    if(sal){
+      if(nowM<=fin){ const q=fin-nowM; label=`Entrada ${e.e} · salida prevista`; value=`${sal} · quedan ${Math.floor(q/60)} h ${pad(q%60)} min`; }
+      else { const x=nowM-fin; label=`Entrada ${e.e} · salida prevista ${sal}`; value=`+${Math.floor(x/60)} h ${pad(x%60)} min de más`; }
+      bar=miniBar(dentro, fin-ini);
+    } else { label="En jornada"; value=`Entrada ${e.e}`; bar=miniBar(dentro,0); }
     btn=`<button class="btn sec" data-act="out">Salida</button>`;
-  } else { label=`Jornada cerrada${e.auto?" (automática)":""}`; value=`${e.e}–${e.s} · ${fmtH(workedOf(e))}`; pct=100; btn=""; }
-  return `<div class="mini" data-act="goInicio"><div class="mt"><div class="ml">${esc(label)}</div><div class="mv">${esc(value)}</div><div class="mbar"><i style="width:${pct.toFixed(1)}%"></i></div></div>${btn}</div>`;
+  } else {
+    const w=Math.round(workedOf(e)*60), x=w-plan;
+    label=`Jornada cerrada${e.auto?" (automática)":""}`;
+    value=`${e.e}–${e.s} · ${fmtH(workedOf(e))}${x>0?` · +${fmtH(x/60)}`:""}`;
+    bar=miniBar(w,plan); btn="";
+  }
+  return `<div class="mini" data-act="goInicio"><div class="mt"><div class="ml">${esc(label)}</div><div class="mv${value.startsWith("+")?" neg":""}">${esc(value)}</div><div class="mbar">${bar}</div></div>${btn}</div>`;
 }
-function renderMini(){ const m=document.getElementById("mini"); if(m) m.innerHTML = tab==="inicio" ? "" : miniHTML(); }
+function renderMini(){ const m=document.getElementById("mini"); if(m) m.innerHTML = tab==="horas" ? miniHTML() : ""; }
 
 /* ============================ VISTAS ============================ */
 function render(){
