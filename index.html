@@ -154,6 +154,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
 .mon h3[data-calmes]{cursor:pointer}
 .mon h3 .ir{color:var(--muted);font-weight:500}
 .row.pasado{opacity:.45}
+.row.link{cursor:pointer}.row.link .ir{color:var(--accent);font-weight:600;flex:none}
 .row.proximo{background:var(--accent-soft);border-radius:8px;padding-left:6px;padding-right:6px}
 .tag.prox{background:var(--accent);color:#fff}
 .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(74px + env(safe-area-inset-bottom));z-index:11;max-width:min(520px,calc(100vw - 24px));width:max-content;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);font-size:13px;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
@@ -264,7 +265,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v25";
+const APP_VERSION = "v26";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -280,7 +281,7 @@ const DEFAULT_PERFIL = {
   veranoOn:true, veranoMeses:[7,8], horasVerano:{0:0,1:6.5,2:6.5,3:6.5,4:6.5,5:6.5,6:0},
   pausaDef:60, pausaMin:30, autoSalida:true, flexDesde:"07:00", entradaHab:"08:30",
   fechaAlta:"", fechaAntiguedad:"", vacAnterior:0,
-  vacBase:26, vacAntig:true, cumple:"", cumpleAlt:{}, dias2431:true, festivosZgz:true,
+  vacBase:26, vacBaseAnio:{}, vacAntAnio:{}, vacAntig:true, cumple:"", cumpleAlt:{}, dias2431:true, festivosZgz:true,
   empNombre:"", empCif:"", empDom:"", empCcc:"", trabNombre:"", trabNif:"", trabNaf:"", trabPuesto:"", grupoCot:"",
   trabCategoria:"", centroTrab:"", atepPct:1.5, reciboSeparado:false
 };
@@ -445,7 +446,7 @@ function antiguedadAnios(y){ // años cumplidos a 31/12 del año y
   const a=new Date(f+"T12:00:00"); return y - a.getFullYear() - ((12<a.getMonth()+1)?1:0);
 }
 function vacaciones(y){
-  const p=S.perfil; let base=Number(p.vacBase)||25, extra=0; const ant=antiguedadAnios(y);
+  const p=S.perfil; const bA=(p.vacBaseAnio||{})[y]; let base=(bA!==undefined&&bA!=="")?Number(bA):(Number(p.vacBase)||25), extra=0; const ant=antiguedadAnios(y); // v26: días del año concreto, si los hay
   if(ant!==null && p.vacAntig!==false){ if(ant>=20) extra++; if(ant>=30) extra++; }
   let derecho=base+extra, prop=1;
   if(altaF()){ const a=new Date(altaF()+"T12:00:00"); if(a.getFullYear()===y){ const ini=new Date(y,0,1), fin=new Date(y,11,31); prop=((fin-a)/86400000+1)/((fin-ini)/86400000+1); } else if(a.getFullYear()>y) prop=0; }
@@ -454,7 +455,7 @@ function vacaciones(y){
   for(let m=1;m<=12;m++){ const md=S.months[ymKey(y,m)]; if(!md) continue;
     for(const [date,e] of Object.entries(md.dias)){ if(e.t==="vacaciones" && teorDia(date)>0){ usadas++; fechas.push(date);} } }
   fechas.sort();
-  const anterior = Number(p.vacAnterior)||0;
+  const aA=(p.vacAntAnio||{})[y]; const anterior = (aA!==undefined&&aA!=="")?(Number(aA)||0):(Number(p.vacAnterior)||0);
   const libres=[];
   if(p.dias2431){ ["12-24","12-31"].forEach(md=>{ const d=`${y}-${md}`; libres.push({n:md==="12-24"?"24 de diciembre":"31 de diciembre", d, ok:teorDia(d)>0}); }); }
   if(p.cumple){ const d0=`${y}-${p.cumple.slice(5)}`, cd=cumpleDia(y); libres.unshift({n:"Cumpleaños", d:cd||d0, ok:!!cd, alt:!!(p.cumpleAlt||{})[y]}); }
@@ -825,7 +826,10 @@ function vCalendario(){
 
 function vVacaciones(){
   const va=vacaciones(cur.y);
-  const list = va.fechas.length ? groupRanges(va.fechas).map(r=>`<div class="row"><span>${r}</span></div>`).join("") : `<div class="note">Aún no has marcado vacaciones en ${cur.y}.</div>`;
+  const fV=d=>new Date(d+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"});
+  const list = va.fechas.length ? periodosVac(va.fechas).map(r=>`<div class="row link" data-irmes="${r.ini.slice(0,7)}"><span>${r.ini===r.fin?fV(r.ini)+" · 1 día":fV(r.ini)+" – "+fV(r.fin)+" · "+r.n+" días"}${r.ini>todayKey()?` <span class="tag">planificadas</span>`:""}</span><span class="ir">Ver ›</span></div>`).join("") : `<div class="note">Aún no has marcado vacaciones en ${cur.y}.</div>`;
+  const bAy=(S.perfil.vacBaseAnio||{})[cur.y], aAy=(S.perfil.vacAntAnio||{})[cur.y];
+  const prev=vacaciones(cur.y-1), sobran=Math.max(0,Math.round(prev.pend*10)/10);
   return `<div class="kpis" style="margin-bottom:12px">
     <div class="kpi"><div class="l">Pendientes ${cur.y}</div><div class="v">${num(va.pend,va.pend%1?1:0)}</div><div class="s">días laborables</div></div>
     <div class="kpi"><div class="l">Disfrutadas</div><div class="v">${va.usadas}</div><div class="s">de ${num(va.derecho+va.anterior,(va.derecho+va.anterior)%1?1:0)}</div></div>
@@ -836,6 +840,11 @@ function vVacaciones(){
     ${va.prop<1?`<div class="row"><span class="k">Proporción por alta en ${cur.y}</span><span>${num(va.prop*100,1)} %</span></div>`:""}
     <div class="row"><span class="k">Pendientes de años anteriores</span><span>${num(va.anterior,va.anterior%1?1:0)}</span></div>
     <div class="row tot"><span class="k">Total disponible</span><span>${num(va.derecho+va.anterior,(va.derecho+va.anterior)%1?1:0)} días</span></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label>Vacaciones ${cur.y} (días)</label><input type="number" inputmode="numeric" data-vacanio="base" data-y="${cur.y}" value="${bAy!==undefined?esc(bAy):""}" placeholder="${esc(S.perfil.vacBase)} (por defecto)"></div>
+      <div><label>Pendientes de ${cur.y-1}</label><input type="number" step="0.5" inputmode="decimal" data-vacanio="ant" data-y="${cur.y}" value="${aAy!==undefined?esc(aAy):""}" placeholder="${esc(S.perfil.vacAnterior||0)} (por defecto)"></div>
+    </div>
+    <div class="note">Rellénalos solo si ese año es distinto: déjalos vacíos para usar los valores de Ajustes. Cambiarlos aquí no afecta a otros años.${prev.derecho>0&&sobran>0?` Según la app, en ${cur.y-1} te quedaron <b>${num(sobran,sobran%1?1:0)}</b> días sin marcar; pásalos solo si tu empresa te deja acumularlos.`:""}</div>
     <div class="note">${S.perfil.vacAntig!==false?"Incluye +1 día al cumplir 20 años de antigüedad y +1 más al cumplir 30 (convenio). ":""}Convenio (art. 35): 25 días laborables, fraccionables hasta en 4 periodos y, salvo pacto, de al menos 3 días laborables seguidos. Si te incorporas durante el año, te corresponde la parte proporcional (el convenio no fija el redondeo). Los días de baja por IT no cuentan como vacaciones. Los ${va.base} días que has indicado son condición de tu empresa.</div>
   </div>
   <div class="card"><h2>Días libres retribuidos ${cur.y}</h2>
@@ -848,7 +857,7 @@ function vVacaciones(){
     <div class="btns" style="margin-top:12px"><button class="btn" data-act="vacAdd">Marcar vacaciones</button><button class="btn ghost" data-act="vacDel">Quitar</button></div>
     <div class="note">Solo cuenta los días laborables de tu calendario y salta los festivos que hayas marcado.</div>
   </div>
-  <div class="card"><h2>Disfrutadas en ${cur.y}</h2>${list}</div>`;
+  <div class="card"><h2>Disfrutadas y planificadas en ${cur.y}</h2>${list}${va.fechas.length?`<div class="note">Toca un periodo para verlo en el calendario.</div>`:""}</div>`;
 }
 function groupRanges(dates){
   const out=[]; let s=dates[0], p=dates[0];
@@ -1233,13 +1242,14 @@ function vAjustes(){
   </div>
   <div class="card"><h2>Vacaciones y días libres</h2>
     <div class="grid2">
-      <div><label>Días de vacaciones al año</label><input type="number" inputmode="numeric" data-p="vacBase" value="${esc(p.vacBase)}"></div>
+      <div><label>Días de vacaciones al año (por defecto)</label><input type="number" inputmode="numeric" data-p="vacBase" value="${esc(p.vacBase)}"></div>
       <div><label>Fecha de nacimiento</label><input type="date" data-p="cumple" value="${esc(p.cumple)}"></div>
     </div>
     <label class="check"><input type="checkbox" data-p="festivosZgz" ${p.festivosZgz!==false?"checked":""}> Usar festivos oficiales de Zaragoza capital (2026 y 2027)</label>
     <label class="check"><input type="checkbox" data-p="dias2431" ${p.dias2431?"checked":""}> 24 y 31 de diciembre libres (si son laborables)</label>
     <label class="check"><input type="checkbox" data-p="vacAntig" ${p.vacAntig!==false?"checked":""}> Sumar días adicionales por antigüedad (+1 a los 20 años, +1 a los 30)</label>
-    <label>Días pendientes del año anterior</label><input type="number" step="0.5" inputmode="decimal" data-p="vacAnterior" value="${esc(p.vacAnterior||"")}" placeholder="0">
+    <label>Días pendientes del año anterior (por defecto)</label><input type="number" step="0.5" inputmode="decimal" data-p="vacAnterior" value="${esc(p.vacAnterior||"")}" placeholder="0">
+    <div class="note">Si un año tienes otros días (por ejemplo, uno más), ponlo en la pestaña <b>Vacaciones</b> de ese año: así no cambian los años anteriores.</div>
   </div>
   <div class="card"><h2>Datos para el recibo</h2>
     <div class="note" style="margin-top:0">Solo se usan para el recibo exportable y se guardan únicamente en este dispositivo.</div>
@@ -1301,13 +1311,14 @@ function setDay(date, obj){
 
 /* ============================ EVENTOS ============================ */
 document.addEventListener("click", ev=>{
-  const b=ev.target.closest("button,[data-day],[data-cal],[data-act],[data-desg],[data-calmes]"); if(!b) return;
+  const b=ev.target.closest("button,[data-day],[data-cal],[data-act],[data-desg],[data-calmes],[data-irmes]"); if(!b) return;
   if(b.dataset.tab){ tab=b.dataset.tab; render(); window.scrollTo(0,0); return; }
   if(b.dataset.day){ openDay(b.dataset.day); return; }
   if(b.dataset.desg){ const d=b.dataset.desg; closeSheetSilencioso(); tab="horas"; cur.y=+d.slice(0,4); cur.m=+d.slice(5,7); render(); window.scrollTo(0,0); openDay(d); return; }
   if(b.dataset.recpart){ abrirRecibo(b.dataset.recpart); return; }
   if(b.dataset.calmode){ calMode=b.dataset.calmode; if(calMode!=="vac"){ calRangeOn=false; calRangeIni=null; } render(); return; }
   if(b.dataset.calvista){ calVista=b.dataset.calvista; calScrolled=false; render(); if(calVista==="mes") window.scrollTo(0,0); return; }
+  if(b.dataset.irmes){ const k=b.dataset.irmes; tab="calendario"; calVista="mes"; cur.y=+k.slice(0,4); cur.m=+k.slice(5,7); render(); window.scrollTo(0,0); return; }
   if(b.dataset.calmes){ calVista="mes"; cur.m=+b.dataset.calmes; render(); window.scrollTo(0,0); return; }
   if(b.dataset.cal){ calTap(b.dataset.cal); return; }
   if(b.dataset.t){ document.querySelectorAll("#tp button").forEach(x=>x.classList.toggle("on",x===b)); document.getElementById("sheet").dataset.t=b.dataset.t; toggleHrs(b.dataset.t); return; }
@@ -1504,6 +1515,8 @@ document.addEventListener("change", ev=>{
     if(k==="cpeAnios") v=Math.min(10,Math.max(0,v));
     S.perfil[k]=v; save("perfil"); render();
   }
+  if(el.dataset.vacanio){ const k=el.dataset.vacanio==="base"?"vacBaseAnio":"vacAntAnio", y=el.dataset.y; S.perfil[k]={...(S.perfil[k]||{})};
+    if(el.value==="") delete S.perfil[k][y]; else S.perfil[k][y]=Number(el.value)||0; save("perfil"); render(); return; }
   if(el.dataset.cumplealt){ S.perfil.cumpleAlt={...(S.perfil.cumpleAlt||{})}; if(el.value) S.perfil.cumpleAlt[el.dataset.cumplealt]=el.value; else delete S.perfil.cumpleAlt[el.dataset.cumplealt]; save("perfil"); render(); return; }
   if(el.dataset.hd!==undefined){ S.perfil.horasDia={...S.perfil.horasDia,[el.dataset.hd]:Number(el.value)||0}; save("perfil"); render(); }
   if(el.dataset.nm){
