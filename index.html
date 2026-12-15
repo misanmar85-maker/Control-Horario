@@ -131,9 +131,35 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
 .c.lab{background:var(--bg)}
 .c.nac{background:#c0392b;color:#fff}.c.aut{background:#d9822b;color:#fff}.c.loc{background:#8e44ad;color:#fff}
 .c.vac{background:var(--ok);color:#fff}.c.tele{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}.c.lret{background:#2a9d8f;color:#fff}
-.c.fest{background:#b9770e;color:#fff}.c.perm{background:var(--bad-soft);color:var(--bad)}
+.c.fest{background:#34495e;color:#fff}.c.perm{background:var(--bad-soft);color:var(--bad)}
 .c.vac.fut{background:transparent;color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
 .c.today{outline:2px solid var(--accent);outline-offset:1px}
+.c.sel{outline:3px dashed var(--ink);outline-offset:1px}
+.calhead{display:flex;justify-content:center;margin-bottom:10px}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;background:none;color:var(--muted);font-weight:600;font-size:13px;padding:6px 18px;border-radius:8px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.calbar{position:sticky;top:calc(62px + env(safe-area-inset-top));z-index:5;background:var(--bg);padding:6px 0 8px;margin:0 0 6px}
+.calhint{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:6px;min-height:30px}
+.calhint .btn{width:auto;flex:none;padding:6px 12px;font-size:13px}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.mhead .mtit{text-align:center;display:flex;flex-direction:column}
+.mhead .mtit b{font-size:17px}
+.mhead .mtit small{font-size:12px;color:var(--muted)}
+.navb{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;flex:none}
+.mes1 .c{max-height:58px;font-size:16px}
+.mes1 .mgrid{gap:5px;touch-action:pan-y}
+.mfest{margin-top:10px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.mfest b{display:inline-block;min-width:22px}
+.mon h3[data-calmes]{cursor:pointer}
+.mon h3 .ir{color:var(--muted);font-weight:500}
+.row.pasado{opacity:.45}
+.row.proximo{background:var(--accent-soft);border-radius:8px;padding-left:6px;padding-right:6px}
+.tag.prox{background:var(--accent);color:#fff}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(74px + env(safe-area-inset-bottom));z-index:11;max-width:min(520px,calc(100vw - 24px));width:max-content;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);font-size:13px;padding:10px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.toast.bad{background:var(--bad);color:#fff}
+.toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;font-size:13px;padding:2px 0;flex:none}
 .c.prov::after{content:"";position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:#fff}
 .stack{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--line);margin-top:10px}
 .stack i{display:block;height:100%}
@@ -172,6 +198,7 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
   <main id="view"></main>
   <div class="status" id="status"></div>
 </div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <nav class="tabs" id="tabs">
   <button data-tab="inicio" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
@@ -237,7 +264,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v24";
+const APP_VERSION = "v25";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -259,12 +286,13 @@ const DEFAULT_PERFIL = {
 };
 let S = { perfil: structuredClone(DEFAULT_PERFIL), months:{}, nominas:{} };
 let tab = "inicio"; let calMode="vac"; let calScrolled=false;
+let calVista="mes", calRangeOn=false, calRangeIni=null, calUndo=null; // v25: vista del calendario, rango y deshacer
 const now0 = new Date();
 let cur = { y: now0.getFullYear(), m: now0.getMonth()+1 };
 let oculto = false;
 const UI_KEY = "micontrol-ui";
-try{ const u=JSON.parse(localStorage.getItem(UI_KEY)||"{}"); if(u.y>2000 && u.m>=1 && u.m<=12) cur={y:u.y,m:u.m}; if(u.tab) tab=u.tab; oculto=!!u.oculto; }catch(e){}
-function saveUI(){ try{ localStorage.setItem(UI_KEY, JSON.stringify({y:cur.y,m:cur.m,tab,oculto})); }catch(e){} }
+try{ const u=JSON.parse(localStorage.getItem(UI_KEY)||"{}"); if(u.y>2000 && u.m>=1 && u.m<=12) cur={y:u.y,m:u.m}; if(u.tab) tab=u.tab; oculto=!!u.oculto; if(u.calVista==="anio") calVista="anio"; }catch(e){}
+function saveUI(){ try{ localStorage.setItem(UI_KEY, JSON.stringify({y:cur.y,m:cur.m,tab,oculto,calVista})); }catch(e){} }
 let mode="local";
 
 /* ============================ UTILIDADES ============================ */
@@ -588,12 +616,12 @@ function render(){
   saveUI(); document.body.classList.toggle("oculto",oculto);
   const eye=document.getElementById("eyeBtn"); if(eye){ eye.innerHTML = oculto?EYE_OFF:EYE_ON; eye.setAttribute("aria-label", oculto?"Mostrar importes":"Ocultar importes"); }
   document.getElementById("monthlabel").textContent = new Date(cur.y,cur.m-1,1).toLocaleDateString("es-ES",{month:"short",year:"numeric"}).replace(".","");
-  document.getElementById("monthnav").style.visibility = (tab==="ajustes"||tab==="calendario")?"hidden":"visible";
+  document.getElementById("monthnav").style.visibility = (tab==="ajustes"||(tab==="calendario"&&calVista==="anio"))?"hidden":"visible";
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   renderMini();
   const v=document.getElementById("view");
   v.innerHTML = ({inicio:vInicio,horas:vHoras,calendario:vCalendario,vacaciones:vVacaciones,nomina:vNomina,ajustes:vAjustes})[tab]();
-  if(tab==="calendario" && !calScrolled){ calScrolled=true; const t=document.querySelector(".mon.curmon"); if(t) setTimeout(()=>t.scrollIntoView({block:"start"}),30); }
+  if(tab==="calendario" && calVista==="anio" && !calScrolled){ calScrolled=true; const t=document.getElementById("mon-"+cur.m); if(t) setTimeout(()=>{ const top=t.getBoundingClientRect().top+window.scrollY-document.querySelector("header").offsetHeight-((document.querySelector(".calbar")||{}).offsetHeight||0)-8; window.scrollTo(0,Math.max(0,top)); },30); }
 }
 
 function resumenAnual(y){ let b=0,nt=0,ss=0,ir=0; for(let m=1;m<=12;m++){ const x=nominaMes(y,m); b+=x.bruto; nt+=x.neto; ss+=x.ssTot; ir+=x.irpf; } return {b,nt,ss,ir}; }
@@ -670,48 +698,106 @@ function resumenTele(y){
   const obj=Math.max(0,bruto-vpTele);
   return {n, pct:n, ef, vp, vpTele, bruto, obj, usados, plan, quedan:obj-usados-plan, meses};
 }
+/* ============================ CALENDARIO (v25) ============================ */
+// Vista por mes (por defecto) o año completo. Solo cambia la forma de mostrar y marcar: los datos son los mismos.
+function calCells(y,m){
+  const tk=todayKey(), first=new Date(y,m-1,1), off=(first.getDay()+6)%7, nd=daysIn(y,m);
+  let cells=["L","M","X","J","V","S","D"].map(w=>`<div class="wd">${w}</div>`).join("");
+  for(let i=0;i<off;i++) cells+=`<div></div>`;
+  let nvac=0;
+  for(let d=1; d<=nd; d++){
+    const date=`${y}-${pad(m)}-${pad(d)}`, e=dayEntry(date), h=holiday(date), t=tipoOf(date,e), lab=teorDia(date)>0;
+    let cls="c ", title="";
+    if(e&&e.t==="vacaciones"){ cls+="vac"+(date>tk?" fut":""); title="Vacaciones"; nvac++; }
+    else if(h && !(e&&e.t)){ cls+=h.t+(h.prov?" prov":""); title=h.n+" ("+HOL_TIPO[h.t]+(h.prov?", provisional":"")+")"; }
+    else if(t==="festivo"){ cls+="fest"; title="Festivo (marcado por ti)"; }
+    else if(t==="libre_ret"){ cls+="lret"; title=(e&&e.n)||libreAuto(date)||"Día libre retribuido"; }
+    else if(t==="teletrabajo"){ cls+="tele"; title="Teletrabajo"; }
+    else if(t==="permiso"||t==="baja"){ cls+="perm"; title=TIPOS.find(x=>x[0]===t)[1]; }
+    else if(!lab){ cls+="we"; }
+    else { cls+="lab"; }
+    if(date===tk) cls+=" today";
+    if(calRangeIni===date) cls+=" sel";
+    cells+=`<div class="${cls}" data-cal="${date}" title="${esc(title)}">${d}</div>`;
+  }
+  const hm=horasMes(y,m,false);
+  const resumen=[nvac?nvac+" vac.":"", teleN()>0?`tele ${hm.telePlan}/${hm.teleObj}`:""].filter(Boolean).join(" · ");
+  return {cells, resumen};
+}
+// Periodos de vacaciones: días seguidos contando como "pegados" los fines de semana, festivos y libres de en medio.
+function periodosVac(fechas){
+  if(!fechas.length) return [];
+  const next=(a,b)=>{ let d=new Date(a+"T12:00:00"); for(let i=0;i<10;i++){ d.setDate(d.getDate()+1); const k=dkey(d); if(k===b) return true; if(teorDia(k)>0 && (dayEntry(k)||{}).t!=="festivo" && !holiday(k) && !libreAuto(k)) return false; } return false; };
+  const out=[]; let s=fechas[0], p=fechas[0], n=1;
+  for(let i=1;i<=fechas.length;i++){
+    if(i<fechas.length && next(p,fechas[i])){ p=fechas[i]; n++; continue; }
+    out.push({ini:s, fin:p, n}); s=fechas[i]; p=fechas[i]; n=1;
+  }
+  return out;
+}
 function vCalendario(){
-  const y=cur.y, tk=todayKey(), va=vacaciones(y);
+  const y=cur.y, tk=todayKey(), va=vacaciones(y), porAnio=calVista==="anio";
   let pasadas=0, futuras=0; const porMes=Array(12).fill(0).map(()=>({p:0,f:0}));
   va.fechas.forEach(d=>{ const m=+d.slice(5,7)-1; if(d<=tk){pasadas++;porMes[m].p++;} else {futuras++;porMes[m].f++;} });
-  const total=va.derecho+va.anterior, sin=total-pasadas-futuras;
+  const total=va.derecho+va.anterior, sin=total-pasadas-futuras, totDiv=Math.max(1,total);
   const maxM=Math.max(1,...porMes.map(x=>x.p+x.f));
-  let months="";
-  for(let m=1;m<=12;m++){
-    const first=new Date(y,m-1,1), off=(first.getDay()+6)%7, nd=daysIn(y,m);
-    let cells=["L","M","X","J","V","S","D"].map(w=>`<div class="wd">${w}</div>`).join("");
-    for(let i=0;i<off;i++) cells+=`<div></div>`;
-    let nvac=0;
-    for(let d=1; d<=nd; d++){
-      const date=`${y}-${pad(m)}-${pad(d)}`, e=dayEntry(date), h=holiday(date), t=tipoOf(date,e), lab=teorDia(date)>0;
-      let cls="c ", title="";
-      if(e&&e.t==="vacaciones"){ cls+="vac"+(date>tk?" fut":""); title="Vacaciones"; nvac++; }
-      else if(h && !(e&&e.t)){ cls+=h.t+(h.prov?" prov":""); title=h.n+" ("+HOL_TIPO[h.t]+(h.prov?", provisional":"")+")"; }
-      else if(t==="festivo"){ cls+="fest"; title="Festivo (marcado por ti)"; }
-      else if(t==="libre_ret"){ cls+="lret"; title=(e&&e.n)||libreAuto(date)||"Día libre retribuido"; }
-      else if(t==="teletrabajo"){ cls+="tele"; title="Teletrabajo"; }
-      else if(t==="permiso"||t==="baja"){ cls+="perm"; title=TIPOS.find(x=>x[0]===t)[1]; }
-      else if(!lab){ cls+="we"; }
-      else { cls+="lab"; }
-      if(date===tk) cls+=" today";
-      cells+=`<div class="${cls}" data-cal="${date}" title="${esc(title)}">${d}</div>`;
-    }
-    const isCur = y===now0.getFullYear() && m===now0.getMonth()+1;
-    months+=`<div class="card mon ${isCur?"curmon":""}"><h3>${new Date(y,m-1,1).toLocaleDateString("es-ES",{month:"long"})}<small>${[nvac?nvac+" vac.":"", (()=>{ const hm=horasMes(y,m,false); return teleN()>0?`tele ${hm.telePlan}/${hm.teleObj}`:""; })()].filter(Boolean).join(" · ")}</small></h3><div class="mgrid">${cells}</div></div>`;
+  const fD=d=>new Date(d+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"}).replace(".","");
+
+  // ---- Barra de modo (fija arriba al bajar por la pantalla) ----
+  const hint = calMode==="vac"
+    ? (calRangeOn ? (calRangeIni?`Inicio: <b>${fD(calRangeIni)}</b>. Ahora toca el último día${porAnio?"":" (puedes cambiar de mes)"}.`:"Rango: toca el primer día.")
+                  : "Toca un día laborable para marcar o quitar vacaciones.")
+    : calMode==="tele" ? `Toca un día laborable para marcar o quitar teletrabajo (${teleN()} por semana).`
+    : "Toca un día para registrar horas o cambiar su tipo.";
+  const modeBar = `<div class="calbar">
+    <div class="cal-mode"><button data-calmode="vac" class="${calMode==="vac"?"on":""}">Vacaciones</button><button data-calmode="tele" class="${calMode==="tele"?"on":""}">Teletrabajo</button><button data-calmode="edit" class="${calMode==="edit"?"on":""}">Editar día</button></div>
+    <div class="calhint"><span>${hint}</span>${calMode==="vac"?`<button class="btn small ${calRangeOn?"":"ghost"}" data-act="calRange">${calRangeOn?"Cancelar rango":"Rango"}</button>`:""}</div>
+  </div>`;
+
+  const leyenda = `<div class="legend"><span><i style="background:#c0392b"></i>Nacional</span><span><i style="background:#d9822b"></i>Aragón</span><span><i style="background:#8e44ad"></i>Local Zaragoza</span><span><i style="background:#34495e"></i>Festivo marcado por ti</span><span><i style="background:var(--ok)"></i>Vacaciones</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>Planificadas</span><span><i style="background:#2a9d8f"></i>Libre retribuido</span><span><i style="background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)"></i>Teletrabajo</span><span><i style="background:var(--bad-soft);box-shadow:inset 0 0 0 1px var(--bad)"></i>Permiso / baja</span></div>
+    ${y===2027?`<div class="note">Los festivos locales de 2027 (San Valero y Cincomarzada, con punto blanco) son provisionales hasta su publicación en el BOA.</div>`:""}
+    ${!HOL[y+"-01-01"]?`<div class="alert warn" style="margin-top:8px">No hay festivos oficiales cargados para ${y}. Márcalos con el modo "Editar día" → Festivo.</div>`:""}`;
+
+  // ---- Calendario: un mes o el año entero ----
+  let calHTML="";
+  const vistaSel = `<div class="seg"><button data-calvista="mes" class="${porAnio?"":"on"}">Mes</button><button data-calvista="anio" class="${porAnio?"on":""}">Año</button></div>`;
+  if(!porAnio){
+    const m=cur.m, c=calCells(y,m);
+    const fm = Object.keys(HOL).filter(d=>d.startsWith(ymKey(y,m))).sort().map(d=>({d,h:holiday(d)})).filter(x=>x.h);
+    calHTML = `<div class="card mon mes1">
+      <div class="mhead"><button class="navb" data-act="prev" aria-label="Mes anterior">‹</button><div class="mtit"><b>${(n=>n[0].toUpperCase()+n.slice(1))(new Date(y,m-1,1).toLocaleDateString("es-ES",{month:"long"}))} ${y}</b><small>${c.resumen||"&nbsp;"}</small></div><button class="navb" data-act="next" aria-label="Mes siguiente">›</button></div>
+      <div class="mgrid swipecal">${c.cells}</div>
+      ${fm.length?`<div class="mfest">${fm.map(x=>`<div><b>${+x.d.slice(8)}</b> ${esc(x.h.n)} <span class="tag">${HOL_TIPO[x.h.t]}${x.h.prov?" · prov.":""}</span></div>`).join("")}</div>`:""}
+      ${leyenda}
+      <div class="note" style="text-align:center">Desliza a los lados para cambiar de mes.</div>
+    </div>`;
+  } else {
+    let months="";
+    for(let m=1;m<=12;m++){ const c=calCells(y,m);
+      months+=`<div class="card mon" id="mon-${m}"><h3 data-calmes="${m}" title="Ver solo este mes"><span>${new Date(y,m-1,1).toLocaleDateString("es-ES",{month:"long"})} <span class="ir">›</span></span><small>${c.resumen}</small></h3><div class="mgrid">${c.cells}</div></div>`; }
+    calHTML = `<div class="yearnav"><button class="btn small ghost" data-act="yprev">‹ ${y-1}</button><b>${y}</b><button class="btn small ghost" data-act="ynext">${y+1} ›</button></div>
+      <div class="card">${leyenda}</div>
+      <div class="months">${months}</div>`;
   }
-  const upcoming = Object.keys(HOL).filter(d=>d.startsWith(String(y))).sort().map(d=>({d,h:holiday(d)})).filter(x=>x.h);
-  return `<div class="yearnav"><button class="btn small ghost" data-act="yprev">‹ ${y-1}</button><b>${y}</b><button class="btn small ghost" data-act="ynext">${y+1} ›</button></div>
-  <div class="card"><h2>Vacaciones ${y}</h2>
+
+  // ---- Aviso del convenio sobre periodos ----
+  const per=periodosVac(va.fechas), cortos=per.filter(p=>p.n<3);
+  const avisoPer = per.length ? `<div class="row" style="margin-top:8px"><span class="k">Periodos</span><span>${per.length} ${per.length===1?"periodo":"periodos"}</span></div>
+    ${per.length>4||cortos.length?`<div class="alert warn" style="margin-top:8px">${per.length>4?`Tienes ${per.length} periodos y el convenio permite fraccionarlas hasta en 4. `:""}${cortos.length?`${cortos.length===1?"Este periodo tiene":"Estos periodos tienen"} menos de 3 días laborables seguidos: ${cortos.map(p=>p.ini===p.fin?fD(p.ini):fD(p.ini)+"–"+fD(p.fin)).join(", ")}. `:""}Es solo un aviso: puede valer si lo has pactado con la empresa (convenio, art. 35).</div>`:""}` : "";
+
+  const resumenVac = `<div class="card"><h2>Vacaciones ${y}</h2>
     <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
       <div><div class="l note" style="margin:0">Disfrutadas</div><div style="font-size:22px;font-weight:700">${pasadas}</div></div>
       <div><div class="l note" style="margin:0">Planificadas</div><div style="font-size:22px;font-weight:700">${futuras}</div></div>
       <div><div class="l note" style="margin:0">Sin asignar</div><div style="font-size:22px;font-weight:700" class="${sin<0?"neg":""}">${num(sin,sin%1?1:0)}</div></div>
     </div>
-    <div class="stack"><i style="width:${Math.min(100,pasadas/total*100)}%;background:var(--ok)"></i><i style="width:${Math.min(100,futuras/total*100)}%;background:var(--ok);opacity:.4"></i></div>
+    <div class="stack"><i style="width:${Math.min(100,pasadas/totDiv*100)}%;background:var(--ok)"></i><i style="width:${Math.min(100,futuras/totDiv*100)}%;background:var(--ok);opacity:.4"></i></div>
     <div class="note">${num(total,total%1?1:0)} días disponibles (${va.base}${va.extra?" + "+va.extra+" por antigüedad":""}${va.anterior?" + "+num(va.anterior,va.anterior%1?1:0)+" del año anterior":""}${va.prop<1?", proporcional al alta":""}).${sin<0?` <b class="neg">Has planificado ${num(-sin,(-sin)%1?1:0)} días de más.</b>`:""}</div>
+    ${avisoPer}
     <div class="evo">${porMes.map((x,i)=>`<div>${x.p+x.f?`<em>${x.p+x.f}</em>`:""}${x.f?`<span class="b f" style="height:${x.f/maxM*60}px"></span>`:""}${x.p?`<span class="b" style="height:${x.p/maxM*60}px;${x.f?"border-radius:0":""}"></span>`:""}<span>${"EFMAMJJASOND"[i]}</span></div>`).join("")}</div>
-  </div>
-  ${(()=>{ const t=resumenTele(y); if(!t.pct) return ""; const tot=Math.max(1,t.obj), maxT=Math.max(1,...t.meses.map(x=>Math.max(x.obj,x.u+x.f)));
+  </div>`;
+
+  const resumenTeleHTML = (()=>{ const t=resumenTele(y); if(!t.pct) return ""; const tot=Math.max(1,t.obj), maxT=Math.max(1,...t.meses.map(x=>Math.max(x.obj,x.u+x.f)));
     const mNow = (y===now0.getFullYear()) ? t.meses[now0.getMonth()] : null;
     return `<div class="card"><h2>Teletrabajo ${y} · ${t.n} ${t.n===1?"día":"días"} por semana</h2>
     <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
@@ -724,17 +810,17 @@ function vCalendario(){
     ${(()=>{ if(!(y===now0.getFullYear())) return ""; const w=semanaTele(todayKey()); return `<div class="row" style="margin-top:6px"><span class="k">Esta semana (${+w.lunes.slice(8)}/${+w.lunes.slice(5,7)} – ${+w.domingo.slice(8)}/${+w.domingo.slice(5,7)})</span><span>${w.marc} de ${w.obj}${w.marc>w.obj?" · <span class='neg'>"+(w.marc-w.obj)+" de más</span>":""}</span></div>`; })()}
     ${mNow?`<div class="row" style="margin-top:6px"><span class="k">Este mes (${new Date(y,now0.getMonth(),1).toLocaleDateString("es-ES",{month:"long"})})</span><span>${mNow.u+mNow.f} de ${mNow.obj} · ${mNow.obj-mNow.u-mNow.f>=0?"quedan "+(mNow.obj-mNow.u-mNow.f):"<span class='neg'>"+(mNow.u+mNow.f-mNow.obj)+" de más</span>"}</span></div>`:""}
     <div class="evo">${t.meses.map((x,i)=>{ const hm=x.u+x.f; return `<div title="${hm} de ${x.obj}">${x.obj||hm?`<em>${hm}/${x.obj}</em>`:""}${x.f?`<span class="b f" style="height:${x.f/maxT*60}px;box-shadow:inset 0 0 0 2px var(--accent)"></span>`:""}${x.u?`<span class="b" style="height:${x.u/maxT*60}px;background:var(--accent);${x.f?"border-radius:0":""}"></span>`:""}${!hm&&x.obj?`<span class="b f" style="height:2px;box-shadow:inset 0 0 0 1px var(--accent)"></span>`:""}<span>${"EFMAMJJASOND"[i]}</span></div>`; }).join("")}</div>
-    <div class="note">Cada mes: días marcados / días que te corresponden. Márcalos tocando el calendario en modo <b>Teletrabajo</b>.</div></div>`; })()}
-  <div class="card">
-    <div class="cal-mode"><button data-calmode="vac" class="${calMode==="vac"?"on":""}">Vacaciones</button><button data-calmode="tele" class="${calMode==="tele"?"on":""}">Teletrabajo</button><button data-calmode="edit" class="${calMode==="edit"?"on":""}">Editar día</button></div>
-    <div class="note" style="margin:6px 0 0">${calMode==="vac"?"Toca un día laborable para marcar o quitar vacaciones.":calMode==="tele"?`Toca un día laborable para marcar o quitar teletrabajo. Te corresponden ${teleN()} días por semana; si marcas más, te avisa (en cada mes verás marcados/que te corresponden).`:"Toca un día para registrar horas o cambiar su tipo."}</div>
-    <div class="legend"><span><i style="background:#c0392b"></i>Nacional</span><span><i style="background:#d9822b"></i>Aragón</span><span><i style="background:#8e44ad"></i>Local Zaragoza</span><span><i style="background:var(--ok)"></i>Vacaciones</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>Planificadas</span><span><i style="background:#2a9d8f"></i>Libre retribuido</span><span><i style="background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)"></i>Teletrabajo</span></div>
-    ${y===2027?`<div class="note">Los festivos locales de 2027 (San Valero y Cincomarzada, con punto blanco) son provisionales hasta su publicación en el BOA.</div>`:""}
-    ${!HOL[y+"-01-01"]?`<div class="alert warn" style="margin-top:8px">No hay festivos oficiales cargados para ${y}. Márcalos con "Tocar = editar día" → Festivo.</div>`:""}
-  </div>
-  <div class="months">${months}</div>
-  ${upcoming.length?`<div class="card"><h2>Festivos ${y} · Zaragoza</h2>${upcoming.map(x=>`<div class="row"><span class="k">${new Date(x.d+"T12:00:00").toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})}</span><span>${esc(x.h.n)} <span class="tag">${HOL_TIPO[x.h.t]}${x.h.prov?" · prov.":""}</span></span></div>`).join("")}
-  <div class="note">En Aragón no hay festivos laborales de ámbito provincial: los "provinciales" que aparecen en algunos calendarios son días no lectivos escolares, no festivos para trabajar. Fuentes: BOE 28/10/2025, BOA 16/07/2025 y 20/11/2025 (2026); Decreto 163/2026, BOA 18/09/2026 (2027).</div></div>`:""}`;
+    <div class="note">Cada mes: días marcados / días que te corresponden. Márcalos tocando el calendario en modo <b>Teletrabajo</b>.</div></div>`; })();
+
+  // ---- Lista de festivos: pasados en gris y el próximo destacado ----
+  const upcoming = Object.keys(HOL).filter(d=>d.startsWith(String(y))).sort().map(d=>({d,h:holiday(d)})).filter(x=>x.h);
+  const prox = upcoming.find(x=>x.d>=tk);
+  const festHTML = upcoming.length?`<div class="card"><h2>Festivos ${y} · Zaragoza</h2>${upcoming.map(x=>{ const pas=x.d<tk, esProx=prox&&x.d===prox.d;
+      const dias=esProx?Math.round((new Date(x.d+"T12:00:00")-new Date(tk+"T12:00:00"))/864e5):0;
+      return `<div class="row ${pas?"pasado":""} ${esProx?"proximo":""}"><span class="k">${new Date(x.d+"T12:00:00").toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})}${esProx?` <span class="tag prox">${dias===0?"hoy":dias===1?"mañana":"en "+dias+" días"}</span>`:""}</span><span>${esc(x.h.n)} <span class="tag">${HOL_TIPO[x.h.t]}${x.h.prov?" · prov.":""}</span></span></div>`; }).join("")}
+  <div class="note">En Aragón no hay festivos laborales de ámbito provincial: los "provinciales" que aparecen en algunos calendarios son días no lectivos escolares, no festivos para trabajar. Fuentes: BOE 28/10/2025, BOA 16/07/2025 y 20/11/2025 (2026); Decreto 163/2026, BOA 18/09/2026 (2027).</div></div>`:"";
+
+  return `<div class="calhead">${vistaSel}</div>${modeBar}${calHTML}${resumenVac}${resumenTeleHTML}${festHTML}`;
 }
 
 function vVacaciones(){
@@ -1215,15 +1301,19 @@ function setDay(date, obj){
 
 /* ============================ EVENTOS ============================ */
 document.addEventListener("click", ev=>{
-  const b=ev.target.closest("button,[data-day],[data-cal],[data-act],[data-desg]"); if(!b) return;
+  const b=ev.target.closest("button,[data-day],[data-cal],[data-act],[data-desg],[data-calmes]"); if(!b) return;
   if(b.dataset.tab){ tab=b.dataset.tab; render(); window.scrollTo(0,0); return; }
   if(b.dataset.day){ openDay(b.dataset.day); return; }
   if(b.dataset.desg){ const d=b.dataset.desg; closeSheetSilencioso(); tab="horas"; cur.y=+d.slice(0,4); cur.m=+d.slice(5,7); render(); window.scrollTo(0,0); openDay(d); return; }
   if(b.dataset.recpart){ abrirRecibo(b.dataset.recpart); return; }
-  if(b.dataset.calmode){ calMode=b.dataset.calmode; render(); return; }
+  if(b.dataset.calmode){ calMode=b.dataset.calmode; if(calMode!=="vac"){ calRangeOn=false; calRangeIni=null; } render(); return; }
+  if(b.dataset.calvista){ calVista=b.dataset.calvista; calScrolled=false; render(); if(calVista==="mes") window.scrollTo(0,0); return; }
+  if(b.dataset.calmes){ calVista="mes"; cur.m=+b.dataset.calmes; render(); window.scrollTo(0,0); return; }
   if(b.dataset.cal){ calTap(b.dataset.cal); return; }
   if(b.dataset.t){ document.querySelectorAll("#tp button").forEach(x=>x.classList.toggle("on",x===b)); document.getElementById("sheet").dataset.t=b.dataset.t; toggleHrs(b.dataset.t); return; }
   const a=b.dataset.act; if(!a) return;
+  if(a==="calUndo"){ calDeshacer(); return; }
+  if(a==="calRange"){ calRangeOn=!calRangeOn; calRangeIni=null; render(); if(calRangeOn) calMsg("Rango: toca el primer día y luego el último"); return; }
   if(a==="ocultar"){ oculto=!oculto; render(); setStatus(oculto?"Importes ocultos":"Importes visibles"); return; }
   if(a==="goInicio"){ tab="inicio"; render(); window.scrollTo(0,0); return; }
   if(a==="hoy"){ cur={y:now0.getFullYear(), m:now0.getMonth()+1}; render(); return; }
@@ -1263,28 +1353,72 @@ document.addEventListener("click", ev=>{
   if(a==="doImport"){ leerCopia(document.getElementById("impTxt").value); }
   if(a==="restAnadir"){ aplicarCopia("anadir"); }
 });
+/* ---- Calendario: avisos visibles, deshacer y rango (v25) ---- */
+let toastT=null;
+function calMsg(t,bad,conDeshacer){
+  setStatus(t,bad);
+  const el=document.getElementById("toast"); if(!el) return;
+  el.innerHTML=`<span>${esc(t)}</span>${conDeshacer&&calUndo?`<button data-act="calUndo">Deshacer</button>`:""}`;
+  el.classList.toggle("bad",!!bad); el.classList.add("on");
+  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("on"), conDeshacer?8000:4000);
+}
+function calSnap(dates){ return dates.map(d=>{ const e=dayEntry(d); return [d, e?JSON.parse(JSON.stringify(e)):null]; }); }
+function calDeshacer(){
+  if(!calUndo) return; const u=calUndo; calUndo=null;
+  u.forEach(([d,e])=>setDay(d,e)); render(); calMsg("Deshecho");
+}
+function calRango(a,b){
+  if(b<a){ const x=a; a=b; b=x; }
+  const dias=[]; let d=new Date(a+"T12:00:00"), end=new Date(b+"T12:00:00");
+  while(d<=end && dias.length<400){ dias.push(dkey(d)); d.setDate(d.getDate()+1); }
+  const elegible=k=>{ const e=dayEntry(k); if(teorDia(k)<=0) return false; if(!e) return !holiday(k) && !libreAuto(k); return e.t==="vacaciones" || (!e.e && !e.s && (!e.t || e.t==="trabajo")); };
+  const cand=dias.filter(elegible);
+  if(!cand.length){ calMsg("En ese rango no hay días laborables libres para marcar",true); return; }
+  const quitar=cand.every(k=>(dayEntry(k)||{}).t==="vacaciones");
+  const saltados=dias.filter(k=>teorDia(k)>0 && !elegible(k) && dayEntry(k)).length;
+  calUndo=calSnap(cand);
+  cand.forEach(k=>{ const e=dayEntry(k);
+    if(quitar){ setDay(k, e.n?{t:"trabajo",n:e.n}:null); }
+    else if(!(e&&e.t==="vacaciones")) setDay(k,{...(e&&e.n?{n:e.n}:{}),t:"vacaciones"}); });
+  render();
+  calMsg(`${quitar?"Quitadas":"Vacaciones"}: ${cand.length} ${cand.length===1?"día":"días"} (${new Date(a+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"})} – ${new Date(b+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"})})${saltados?` · ${saltados} saltados porque ya tenían horas u otro tipo`:""}`, false, true);
+}
+// Deslizar a los lados sobre el mes para cambiar de mes (vista por mes)
+let swX=null, swY=null;
+document.addEventListener("touchstart", ev=>{ if(!ev.target.closest(".swipecal")){ swX=null; return; } const t=ev.touches[0]; swX=t.clientX; swY=t.clientY; }, {passive:true});
+document.addEventListener("touchend", ev=>{ if(swX===null) return; const t=ev.changedTouches[0], dx=t.clientX-swX, dy=t.clientY-swY; swX=null;
+  if(Math.abs(dx)>60 && Math.abs(dy)<40){ swipeHecho=Date.now(); if(dx<0){ cur.m++; if(cur.m>12){cur.m=1;cur.y++;} } else { cur.m--; if(cur.m<1){cur.m=12;cur.y--;} } render(); } }, {passive:true});
+let swipeHecho=0;
 function calTap(date){
+  if(Date.now()-swipeHecho<400) return; // evita marcar un día al terminar de deslizar
   if(calMode==="edit"){ openDay(date); return; }
   if(calMode==="tele"){
     const e=dayEntry(date);
-    if(teorDia(date)<=0){ setStatus("Día no laborable",true); return; }
-    if(!e && (holiday(date)||libreAuto(date))){ setStatus("Festivo o día libre",true); return; }
-    if(e && e.t==="teletrabajo"){ const o={...e,t:"trabajo"}; if(!o.e&&!o.s&&!o.n) setDay(date,null); else setDay(date,o); render(); return; }
-    if(e && e.t && !["trabajo","teletrabajo"].includes(e.t)){ setStatus("Ese día ya está marcado como "+TIPOS.find(x=>x[0]===e.t)[1].toLowerCase(),true); return; }
+    if(teorDia(date)<=0){ calMsg(holiday(date)?holiday(date).n+": festivo":"Día no laborable"); return; }
+    if(!e && holiday(date)){ calMsg(holiday(date).n+": festivo ("+HOL_TIPO[holiday(date).t]+")"); return; }
+    if(!e && libreAuto(date)){ calMsg(libreAuto(date)+": día libre retribuido"); return; }
+    if(e && e.t==="teletrabajo"){ calUndo=calSnap([date]); const o={...e,t:"trabajo"}; if(!o.e&&!o.s&&!o.n) setDay(date,null); else setDay(date,o); render(); calMsg("Teletrabajo quitado: "+new Date(date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"}),false,true); return; }
+    if(e && e.t && !["trabajo","teletrabajo"].includes(e.t)){ calMsg("Ese día ya está marcado como "+TIPOS.find(x=>x[0]===e.t)[1].toLowerCase(),true); return; }
+    calUndo=calSnap([date]);
     setDay(date,{...(e||{}),t:"teletrabajo"}); render();
     { const w=semanaTele(date), t=resumenTele(+date.slice(0,4));
-      if(w.marc>w.obj) setStatus(`Esta semana llevas ${w.marc} días de teletrabajo y te corresponden ${w.obj}`,true);
-      else setStatus(`Teletrabajo: ${w.marc} de ${w.obj} esta semana · te quedan ${t.quedan} en el año`); }
+      if(w.marc>w.obj) calMsg(`Esta semana llevas ${w.marc} días de teletrabajo y te corresponden ${w.obj}`,true,true);
+      else calMsg(`Teletrabajo: ${w.marc} de ${w.obj} esta semana · te quedan ${t.quedan} en el año`,false,true); }
     return;
   }
+  if(calRangeOn){
+    if(!calRangeIni){ calRangeIni=date; render(); calMsg("Inicio del rango: "+new Date(date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"})+". Toca el último día."); return; }
+    const a=calRangeIni; calRangeIni=null; calRangeOn=false; calRango(a,date); return;
+  }
   const e=dayEntry(date);
-  if(e && e.t==="vacaciones"){ setDay(date, e.n?{t:"trabajo",n:e.n}:null); if(!e.n) setDay(date,null); render(); return; }
-  if(teorDia(date)<=0){ setStatus("Día no laborable",true); return; }
-  if(!e && holiday(date)){ setStatus(holiday(date).n+": festivo",true); return; }
-  if(!e && libreAuto(date)){ setStatus(libreAuto(date)+": día libre retribuido",true); return; }
+  if(e && e.t==="vacaciones"){ calUndo=calSnap([date]); setDay(date, e.n?{t:"trabajo",n:e.n}:null); if(!e.n) setDay(date,null); render(); calMsg("Vacaciones quitadas: "+new Date(date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"}),false,true); return; }
+  if(teorDia(date)<=0){ calMsg(holiday(date)?holiday(date).n+": festivo":"Día no laborable"); return; }
+  if(!e && holiday(date)){ calMsg(holiday(date).n+": festivo ("+HOL_TIPO[holiday(date).t]+(holiday(date).prov?", provisional":"")+")"); return; }
+  if(!e && libreAuto(date)){ calMsg(libreAuto(date)+": día libre retribuido"); return; }
   if(e && (e.e||e.s)){ openDay(date); return; }
   if(e && e.t && e.t!=="trabajo"){ openDay(date); return; }
-  setDay(date,{t:"vacaciones"}); setStatus("Vacaciones: "+new Date(date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"})); render();
+  calUndo=calSnap([date]);
+  setDay(date,{t:"vacaciones"}); render(); calMsg("Vacaciones: "+new Date(date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"}),false,true);
 }
 function openText(txt){ const sh=document.getElementById("sheet"); sh.innerHTML=`<h3>Copia de seguridad</h3><div class="note">Selecciona y copia este texto.</div><textarea rows="8" readonly>${esc(txt)}</textarea><button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`; document.getElementById("sheetbg").classList.add("on"); }
 /* ---- Restaurar copia: añadir solo registros (sin tocar ajustes) o sustituir todo ---- */
