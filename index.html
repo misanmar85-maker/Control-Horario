@@ -270,7 +270,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v29";
+const APP_VERSION = "v30";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -713,6 +713,7 @@ function vHoras(){
     <div class="kpi"><div class="l">Trabajadas</div><div class="v">${fmtH(h.trab)}</div><div class="s">${h.diasTrab} días · ${h.tele} teletrabajo</div></div>
     <div class="kpi"><div class="l">Saldo del mes</div><div class="v ${saldoCls(h.saldo)}">${h.saldo>=0?"+":""}${fmtH(h.saldo)}</div><div class="s">solo días registrados</div></div>
   </div>
+  <button class="btn sec" style="margin-bottom:12px" data-act="informe">📄 Informe del mes (PDF)</button>
   <div class="card"><h2>Días</h2><div class="days">${rows}</div>
   <div class="note">Toca un día para registrar entrada, salida, pausa o marcarlo como vacaciones, festivo, permiso o baja.</div></div>`;
 }
@@ -1074,6 +1075,74 @@ async function descargarPDF(){
   }catch(e){ setStatus("No se pudo generar el PDF. Prueba con Imprimir / PDF.",true); }
   finally{ cont.remove(); }
 }
+/* ============================ INFORME MENSUAL DE FICHAJES (v30) ============================ */
+// Registro personal del mes para imprimir o descargar en PDF. Sin NIF, sin n.º de afiliación y sin firmas (decisión de Miguel).
+const INF_CSS = `.inf{font:10.5px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff;padding:18px 20px;width:100%;box-sizing:border-box}
+.inf h1{font-size:17px;margin:0 0 2px}.inf .sub{color:#555;margin:0 0 10px}
+.inf table{width:100%;border-collapse:collapse}
+.inf .cab td{padding:2px 8px 2px 0;vertical-align:top}.inf .cab td.k{color:#555;width:70px}
+.inf .dias{margin-top:10px}.inf .dias th{text-align:left;font-weight:600;color:#555;border-bottom:1.5px solid #111;padding:4px 4px}
+.inf .dias td{padding:2px 4px;border-bottom:1px solid #e3e3e3;font-variant-numeric:tabular-nums}
+.inf .dias td.n,.inf .dias th.n{text-align:right}.inf .dias tr.off td{color:#888}
+.inf .exc{color:#b03a2e;font-weight:600}.inf .fal{color:#1f5f8b;font-weight:600}
+.inf .tot{margin-top:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.inf .tot div{border:1px solid #ddd;border-radius:6px;padding:6px 8px}.inf .tot span{display:block;color:#555;font-size:10px}.inf .tot b{font-size:14px}
+.inf .pie{margin-top:10px;color:#666;font-size:9.5px}
+@media print{html,body{background:#fff!important}}`;
+function difTxt(m){ if(!m) return ""; const a=Math.abs(m); return `${m>0?"+":"−"}${a<60?a+"′":fmtH(a/60)}`; }
+function informeHTML(y,m){
+  const P=S.perfil, h=horasMes(y,m,false), tk=todayKey(); let filas="", hayAuto=false;
+  for(let d=1; d<=daysIn(y,m); d++){
+    const date=`${y}-${pad(m)}-${pad(d)}`, e=dayEntry(date), t=tipoOf(date,e), dw=DOW[new Date(date+"T12:00:00").getDay()];
+    const td=NEUTROS.includes(t)?0:teorDia(date), cerrado=e&&e.e&&e.s, w=workedOf(e);
+    let tipo=(TIPOS.find(x=>x[0]===t)||[,""])[1];
+    if(t==="festivo"&&holiday(date)) tipo=`Festivo · ${holiday(date).n}`;
+    if(t==="libre"&&teorDia(date)===0) tipo="No laborable";
+    if(e&&e.auto) hayAuto=true;
+    const dm=cerrado?Math.round((w-td)*60):0;
+    filas+=`<tr class="${!e&&td===0?"off":""}"><td>${dw} ${d}</td><td>${esc(tipo)}</td><td>${e&&e.e?e.e:""}</td><td>${e&&e.s?e.s+(e.auto?"*":""):(e&&e.e?(date===tk?"en curso":"sin salida"):"")}</td>
+      <td class="n">${cerrado&&Number(e.p)?e.p+"′":""}</td><td class="n">${w?fmtH(w):""}</td><td class="n">${td?fmtH(td):""}</td><td class="n ${dm>0?"exc":dm<0?"fal":""}">${cerrado?difTxt(dm):""}</td></tr>`;
+  }
+  const cab=[["Empresa",P.empNombre],["Centro",P.centroTrab],["Trabajador",P.trabNombre],["Puesto",P.trabPuesto]].filter(x=>x[1]&&String(x[1]).trim());
+  const sm=Math.round(h.saldo*60);
+  return `<div class="inf"><h1>Registro de jornada · ${monthName(y,m)}</h1>
+  <div class="sub">Registro personal de fichajes. No sustituye al registro oficial de la empresa (art. 34.9 del Estatuto de los Trabajadores).</div>
+  ${cab.length?`<table class="cab">${cab.map(x=>`<tr><td class="k">${x[0]}</td><td>${esc(String(x[1]).trim())}</td></tr>`).join("")}</table>`:""}
+  <table class="dias"><tr><th>Día</th><th>Tipo</th><th>Entrada</th><th>Salida</th><th class="n">Pausa</th><th class="n">Trabajadas</th><th class="n">Previstas</th><th class="n">Diferencia</th></tr>${filas}</table>
+  <div class="tot"><div><span>Trabajadas</span><b>${fmtH(h.trab)}</b></div><div><span>Previstas (días registrados)</span><b>${fmtH(h.teorReg)}</b></div>
+    <div><span>Saldo del mes</span><b class="${sm>0?"exc":sm<0?"fal":""}">${sm>0?"+":sm<0?"−":""}${fmtH(Math.abs(h.saldo))}</b></div><div><span>Previstas del mes</span><b>${fmtH(h.teor)}</b></div>
+    <div><span>Días trabajados</span><b>${h.diasTrab}</b></div><div><span>Teletrabajo</span><b>${h.tele}</b></div><div><span>Vacaciones</span><b>${h.vac}</b></div><div><span>Festivos</span><b>${h.fest}</b></div></div>
+  <div class="pie">Trabajadas = salida − entrada − pausa. Diferencia = trabajadas − previstas; solo cuenta en el saldo cuando el día tiene entrada y salida.${hayAuto?" * Salida fichada automáticamente a la hora prevista.":""}<br>Generado el ${new Date().toLocaleDateString("es-ES")} con Mi control ${APP_VERSION}.</div></div>`;
+}
+function abrirInforme(){
+  const html=informeHTML(cur.y,cur.m);
+  document.getElementById("printArea").innerHTML=`<style>${INF_CSS}</style>${html}`;
+  const sh=document.getElementById("sheet");
+  sh.innerHTML=`<h3>Informe de ${monthName(cur.y,cur.m)}</h3>
+    <div class="note" style="margin-top:0">Tus fichajes del mes con totales y saldo. Para otro mes, cámbialo arriba antes de abrir el informe.</div>
+    <div class="btns" style="margin:10px 0"><button class="btn" data-act="infPrint">Imprimir / PDF</button><button class="btn sec" data-act="infDown">Descargar PDF</button></div>
+    <div style="overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff"><div style="min-width:640px"><style>${INF_CSS}</style>${html}</div></div>
+    <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`;
+  document.getElementById("sheetbg").classList.add("on");
+}
+async function descargarInforme(){
+  setStatus("Generando PDF…");
+  try{ await cargarPDFlib(); }catch(e){ setStatus("Para generar el PDF hace falta conexión a internet. Prueba con Imprimir / PDF.",true); return; }
+  const cont=document.createElement("div");
+  cont.style.cssText="position:fixed;left:0;top:0;z-index:1;width:760px;background:#fff";
+  cont.innerHTML=`<div style="width:760px;background:#fff"><style>${INF_CSS}</style>${informeHTML(cur.y,cur.m)}</div>`;
+  document.body.appendChild(cont);
+  try{
+    const el=cont.firstElementChild;
+    const canvas=await window.html2canvas(el,{scale:2,backgroundColor:"#ffffff",width:el.offsetWidth,height:el.offsetHeight,windowWidth:900,scrollX:0,scrollY:0,logging:false});
+    const pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+    const maxW=190, maxH=277, r=Math.min(maxW/canvas.width, maxH/canvas.height), w=canvas.width*r, hh=canvas.height*r;
+    pdf.addImage(canvas.toDataURL("image/jpeg",0.95),"JPEG",(210-w)/2,10,w,hh);
+    pdf.save(`fichajes-${ymKey(cur.y,cur.m)}.pdf`);
+    setStatus("PDF descargado");
+  }catch(e){ setStatus("No se pudo generar el PDF. Prueba con Imprimir / PDF.",true); }
+  finally{ cont.remove(); }
+}
 let reciboPart = "all";
 function abrirRecibo(part){
   const n0 = nominaMes(cur.y,cur.m);
@@ -1368,6 +1437,9 @@ document.addEventListener("click", ev=>{
   if(a==="recibo"){ abrirRecibo(); return; }
   if(a==="recPrint"){ try{ window.print(); }catch(e){ setStatus("Tu navegador no permite imprimir desde aquí: usa Descargar",true); } return; }
   if(a==="recDown"){ descargarPDF(); return; }
+  if(a==="informe"){ abrirInforme(); return; }
+  if(a==="infPrint"){ try{ window.print(); }catch(e){ setStatus("Tu navegador no permite imprimir desde aquí: usa Descargar",true); } return; }
+  if(a==="infDown"){ descargarInforme(); return; }
   if(a==="actualizar"){ setStatus("Buscando actualización…"); if(window.__buscarActualizacion) window.__buscarActualizacion(); setTimeout(()=>{ try{ caches && caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))).finally(()=>location.reload()); }catch(e){ location.reload(); } }, 1500); return; }
   if(a==="yprev"){ cur.y--; calScrolled=true; render(); window.scrollTo(0,0); return; }
   if(a==="ynext"){ cur.y++; calScrolled=true; render(); window.scrollTo(0,0); return; }
