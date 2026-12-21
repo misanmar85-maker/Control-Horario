@@ -275,7 +275,7 @@ body.ev{--accent:#0f8f80;--accent-soft:#d3f1ec;--hero:linear-gradient(160deg,#9b
     </div>
     </div>
   </header>
-  <div class="jobsw" id="jobsw" role="group" aria-label="Trabajo"><button data-job="principal">Principal</button><button data-job="eventual">Eventual</button></div>
+  <div class="jobsw" id="jobsw" role="group" aria-label="Trabajo"><button data-job="principal">HOMESERVE</button><button data-job="eventual">AM Cargo</button></div>
   <div id="banner"></div>
   <div id="mini"></div>
   <main id="view"></main>
@@ -1684,7 +1684,7 @@ function leerCopia(t){
   const nd=contarDias(copiaPendiente.months), nAct=contarDias(S.months);
   const sh=document.getElementById("sheet");
   sh.innerHTML=`<h3>Restaurar copia</h3>
-    <div class="note" style="margin-top:0">La copia tiene <b>${nd}</b> ${nd===1?"día anotado":"días anotados"}. En este móvil hay <b>${nAct}</b>.${copiaPendiente.eventual?` Trabajo eventual: <b>${Object.keys(copiaPendiente.eventual.dias).length}</b> en la copia y <b>${Object.keys(EV.dias).length}</b> aquí.`:""}</div>
+    <div class="note" style="margin-top:0">La copia tiene <b>${nd}</b> ${nd===1?"día anotado":"días anotados"}. En este móvil hay <b>${nAct}</b>.${copiaPendiente.eventual?` AM Cargo: <b>${Object.keys(copiaPendiente.eventual.dias).length}</b> en la copia y <b>${Object.keys(EV.dias).length}</b> aquí.`:""}</div>
     <button class="btn" style="margin-top:10px;width:100%" data-act="restAnadir">Añadir mis registros</button>
     <div class="note">Añade los fichajes, vacaciones y datos de nómina de la copia que falten aquí. <b>No cambia tus ajustes</b> (IRPF, datos del recibo, pagas…). Si un día está en los dos sitios, se queda el de este móvil.${perfilVacio()?" Como este móvil aún no tiene tus ajustes, también se copiarán los de la copia.":""}</div>
     <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cancelar</button>`;
@@ -1709,7 +1709,7 @@ function aplicarCopia(modo){
   }
   let evAnad=0; // v34: días del trabajo eventual que falten aquí (los que ya hay no se tocan)
   if(c.eventual){
-    const ep=EV.perfil; if(!ep.trabNombre && !ep.empNombre && !ep.trabNif && !ep.concepto && c.eventual.perfil && typeof c.eventual.perfil==="object") EV.perfil={...EV_PERFIL,...c.eventual.perfil};
+    const ep=EV.perfil; if(!ep.trabNombre && (!ep.empNombre||ep.empNombre===EV_PERFIL.empNombre) && !ep.trabNif && !ep.concepto && c.eventual.perfil && typeof c.eventual.perfil==="object") EV.perfil={...EV_PERFIL,...c.eventual.perfil};
     for(const [d,v] of Object.entries(c.eventual.dias)){ if(/^\d{4}-\d{2}-\d{2}$/.test(d) && v && typeof v==="object" && !EV.dias[d]){ EV.dias[d]=v; evAnad++; } }
     try{ localStorage.setItem(EV_KEY, JSON.stringify(EV)); }catch(e){}
   }
@@ -1718,7 +1718,7 @@ function aplicarCopia(modo){
   closeSheetSilencioso(); tab="inicio"; render(); window.scrollTo(0,0);
   if(!ok) return banner(`<div class="alert bad">Se ha cargado la copia, pero este navegador no ha dejado guardarla. ¿Estás en modo privado?</div>`);
   setStatus("Copia restaurada");
-  const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}${evAnad?`, ${evAnad} ${evAnad===1?"día":"días"} del trabajo eventual`:""}. ${nuevo?"También se han copiado tus ajustes, porque este móvil no tenía.":"Tus ajustes no han cambiado."}`;
+  const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}${evAnad?`, ${evAnad} ${evAnad===1?"día":"días"} de AM Cargo`:""}. ${nuevo?"También se han copiado tus ajustes, porque este móvil no tenía.":"Tus ajustes no han cambiado."}`;
   banner(`<div class="alert info">${msg}</div>`); setTimeout(()=>banner(""),12000);
 }
 function abrirDesglose(){
@@ -1783,13 +1783,13 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden && autoCl
    El trabajo elegido (principal o eventual) se recuerda aparte, en "micontrol-trabajo".
    Cada día: tramos de entrada y salida (o horas a mano), tarifa €/h propia, lugar o cliente y tareas realizadas. */
 const EV_KEY="micontrol-eventual-v1", JOB_KEY="micontrol-trabajo";
-const EV_PERFIL={tarifa:40, trabNombre:"", trabNif:"", trabTel:"", empNombre:"", empCif:"", concepto:"", verImporte:true};
+const EV_PERFIL={tarifa:40, trabNombre:"", trabNif:"", trabTel:"", empNombre:"AM Cargo", empCif:"", concepto:"", verImporte:true};
 let EV={perfil:{...EV_PERFIL}, dias:{}};
 let trabajo="principal"; try{ if(localStorage.getItem(JOB_KEY)==="eventual") trabajo="eventual"; }catch(e){}
 let evTab="inicio", evCur={y:now0.getFullYear(), m:now0.getMonth()+1}, evInf=null;
 const JOB_TXT={title:document.getElementById("title").textContent, sub:(document.querySelector("header .sub")||{}).textContent||""};
 function evLoad(){ try{ const t=localStorage.getItem(EV_KEY); if(t){ const o=JSON.parse(t); EV={perfil:{...EV_PERFIL,...((o&&o.perfil)||{})}, dias:(o&&o.dias&&typeof o.dias==="object")?o.dias:{}}; } }catch(e){} }
-function evSave(){ try{ localStorage.setItem(EV_KEY, JSON.stringify(EV)); setStatus("Guardado en este dispositivo · trabajo eventual"); }catch(e){ setStatus("No se ha podido guardar en este navegador",true); } }
+function evSave(){ try{ localStorage.setItem(EV_KEY, JSON.stringify(EV)); setStatus("Guardado en este dispositivo · AM Cargo"); }catch(e){ setStatus("No se ha podido guardar en este navegador",true); } }
 evLoad();
 function setTrabajo(j){ trabajo=j; try{ localStorage.setItem(JOB_KEY,j); }catch(e){} closeSheetSilencioso(); banner(""); render(); window.scrollTo(0,0); }
 function jobSwUpd(){
@@ -1798,7 +1798,7 @@ function jobSwUpd(){
   document.body.classList.toggle("ev",ev);
   document.getElementById("tabs").style.display=ev?"none":"";
   document.getElementById("evtabs").style.display=ev?"flex":"none";
-  document.getElementById("title").textContent=ev?"Eventual":JOB_TXT.title;
+  document.getElementById("title").textContent=ev?"AM Cargo":JOB_TXT.title;
   const sb=document.querySelector("header .sub"); if(sb) sb.textContent=ev?"Horas y trabajos realizados":JOB_TXT.sub;
 }
 /* ---- Cálculos ---- */
@@ -1890,14 +1890,14 @@ function evVAjustes(){
     <div class="grid2"><div>${I("trabNif","DNI / NIF")}</div><div>${I("trabTel","Teléfono o email")}</div></div>
     ${I("empNombre","Empresa o cliente")}
     ${I("empCif","CIF de la empresa")}
-    ${I("concepto","Trabajo o servicio","p. ej. Apoyo eventual en almacén")}
+    ${I("concepto","Trabajo o servicio","p. ej. Apoyo en almacén")}
     <div class="note">Salen en la cabecera del informe. Lo que dejes vacío aparece como línea en blanco para rellenarlo a mano.</div></div>
   <div class="card"><h2>Copia de seguridad</h2>
     <div class="btns"><button class="btn sec" data-act="export">Descargar copia</button><button class="btn ghost" data-act="import">Restaurar copia</button></div>
     <input type="file" id="impFile" class="hidden">
-    <div class="note">Es la misma copia que en el trabajo principal: un solo archivo con los dos trabajos. Las copias antiguas se siguen pudiendo restaurar.</div></div>
+    <div class="note">Es la misma copia que en HOMESERVE: un solo archivo con los dos trabajos. Las copias antiguas se siguen pudiendo restaurar.</div></div>
   <div class="card"><h2>Cómo se guarda</h2>
-    <div class="note" style="margin-top:0">El trabajo eventual tiene sus datos aparte, solo en este dispositivo. No cambia nada del trabajo principal: ni sus fichajes, ni sus horas, ni su nómina. Cambia de trabajo con el selector de arriba.</div></div>`;
+    <div class="note" style="margin-top:0">AM Cargo tiene sus datos aparte, solo en este dispositivo. No cambia nada de HOMESERVE: ni sus fichajes, ni sus horas, ni su nómina. Cambia de trabajo con el selector de arriba.</div></div>`;
 }
 /* ---- Editar un día ---- */
 const evTrRow = t => `<div class="grid2 evtr"><div><label>Entrada</label><input type="time" class="evE" value="${esc((t&&t.e)||"")}"></div><div><label>Salida</label><input type="time" class="evS" value="${esc((t&&t.s)||"")}"></div></div>`;
@@ -1977,7 +1977,7 @@ function evInformeHTML(a,b){
   <div class="firmas pb"><div><span>Firma del trabajador/a</span><span>Fecha:</span></div><div><span>Conforme, empresa (firma y sello)</span><span>Fecha:</span></div></div>
   <div class="pie pb">Horas = salida − entrada de cada tramo${imp?"; importe = horas × tarifa de cada día":""}. Documento generado el ${new Date().toLocaleDateString("es-ES")} con Mi control ${APP_VERSION}.</div></div>`;
 }
-function evNombrePDF(){ return `parte-horas-eventual-${evInf.a}_${evInf.b}.pdf`; }
+function evNombrePDF(){ return `parte-horas-am-cargo-${evInf.a}_${evInf.b}.pdf`; }
 async function evDescargarPDF(){
   setStatus("Generando PDF…");
   try{ await cargarPDFlib(); }catch(e){ setStatus("Para generar el PDF hace falta conexión a internet. Prueba con Imprimir / PDF.",true); return; }
