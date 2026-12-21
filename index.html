@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi control laboral</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1f5f8b">
+<meta name="theme-color" content="#fff7ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1411" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,18 +14,28 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
+@font-face{font-family:"Nunito";font-style:normal;font-weight:400 800;font-display:swap;src:url(nunito-latin.woff2) format("woff2")}
 :root{
-  --bg:#f5f4f0; --card:#ffffff; --ink:#1d1f24; --muted:#6b6f78; --line:#e3e1da;
-  --accent:#1f5f8b; --accent-soft:#e3eef6; --ok:#2e7d4f; --ok-soft:#e4f3ea;
-  --warn:#9a6a00; --warn-soft:#fbf1d9; --bad:#b03a2e; --bad-soft:#f8e3e0;
-  --r:14px;
+  /* v32: estilo Tropical cálido */
+  --bg:#fff7ef; --card:#ffffff; --ink:#2a1e17; --muted:#8a7565; --line:#f2e2d3;
+  --accent:#ff5a36; --accent-soft:#ffe6dc; --ok:#14a37f; --ok-soft:#d8f5ea;
+  --warn:#c27a00; --warn-soft:#fff0cf; --bad:#e8364f; --bad-soft:#ffe0e4;
+  --r:22px;
+  --k1:#e6f0ff; --k2:#ffe6dc; --k3:#d8f5ea; --k4:#fff0cf;
+  --hero:linear-gradient(160deg,#ffd166 0%,#ff8a5b 55%,#ff5a36 100%); --hero-ink:#3a2414;
+  --sombra:0 2px 0 #f2e2d3,0 10px 24px -14px rgba(120,60,20,.35);
+  --f-nac:#e8364f; --f-aut:#ff8a3d; --f-loc:#9b5de5; --f-lret:#00a396; --f-fest:#5b4636;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#15171b; --card:#1f2228; --ink:#eceae4; --muted:#9aa0aa; --line:#30343c;
-  --accent:#7fb6dc; --accent-soft:#1d3342; --ok:#7fcf9c; --ok-soft:#1c3226; --warn:#e4b84f; --warn-soft:#3a3019; --bad:#ef8a7d; --bad-soft:#3d2320;}
+  :root{ --bg:#1b1411; --card:#261c17; --ink:#fbefe6; --muted:#b59d8c; --line:#3b2c23;
+  --accent:#ff7a55; --accent-soft:#4a2418; --ok:#3fd1a4; --ok-soft:#133a2f; --warn:#ffc44d; --warn-soft:#3d2e10; --bad:#ff6b81; --bad-soft:#45161f;
+  --k1:#1d2a40; --k2:#45231a; --k3:#14372d; --k4:#3d3014;
+  --hero:linear-gradient(160deg,#ffb347 0%,#ff7a4d 55%,#f0532f 100%); --hero-ink:#2a1208;
+  --sombra:0 10px 24px -14px rgba(0,0,0,.7);
+  --f-fest:#7a6455;}
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.45 "Nunito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{padding:0 env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
 .wrap{max-width:540px;margin:0 auto;padding:calc(72px + env(safe-area-inset-top)) 14px 20px}
 header{position:fixed;top:0;left:0;right:0;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);box-shadow:0 1px 0 var(--line),0 6px 10px -8px rgba(0,0,0,.18);padding:calc(10px + env(safe-area-inset-top)) max(16px, calc((100vw - 540px)/2 + 16px)) 10px;min-height:calc(62px + env(safe-area-inset-top));box-sizing:border-box}
@@ -132,9 +143,9 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
 .c.e{cursor:default}
 .c.we{color:var(--muted);background:transparent;font-weight:500}
 .c.lab{background:var(--bg)}
-.c.nac{background:#c0392b;color:#fff}.c.aut{background:#d9822b;color:#fff}.c.loc{background:#8e44ad;color:#fff}
-.c.vac{background:var(--ok);color:#fff}.c.tele{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}.c.lret{background:#2a9d8f;color:#fff}
-.c.fest{background:#34495e;color:#fff}.c.perm{background:var(--bad-soft);color:var(--bad)}
+.c.nac{background:var(--f-nac);color:#fff}.c.aut{background:var(--f-aut);color:#fff}.c.loc{background:var(--f-loc);color:#fff}
+.c.vac{background:var(--ok);color:#fff}.c.tele{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}.c.lret{background:var(--f-lret);color:#fff}
+.c.fest{background:var(--f-fest);color:#fff}.c.perm{background:var(--bad-soft);color:var(--bad)}
 .c.vac.fut{background:transparent;color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
 .c.today{outline:2px solid var(--accent);outline-offset:1px}
 .c.sel{outline:3px dashed var(--ink);outline-offset:1px}
@@ -174,6 +185,49 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
 .evo span.b{width:100%;background:var(--ok);border-radius:4px 4px 0 0;min-height:2px}
 .evo span.b.f{background:transparent;box-shadow:inset 0 0 0 2px var(--ok)}
 .evo em{font-style:normal;font-weight:700;color:var(--ink);font-size:11px}
+/* ===== v32 · estilo Tropical cálido y microinteracciones ===== */
+header{box-shadow:none}
+header h1{font-weight:800;font-size:21px}
+.monthnav button,.eyebtn{border:0;box-shadow:0 2px 8px rgba(120,60,20,.14)}
+.card,.kpi,.mini{border:0;box-shadow:var(--sombra)}
+.card h2{color:var(--ink);text-transform:none;letter-spacing:0;font-size:16px;font-weight:800}
+#view .card:has(.clock){background:var(--hero);color:var(--hero-ink)}
+#view .card:has(.clock) h2,#view .card:has(.clock) .note,#view .card:has(.clock) .note b{color:var(--hero-ink)}
+#view .card:has(.clock) .clock{font-size:52px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.08)}
+#view .card:has(.clock) .btns .btn{background:#2a1e17;color:#fff}
+#view .card:has(.clock) .btns .btn.sec{background:rgba(255,255,255,.5);color:var(--hero-ink)}
+#view .card:has(.clock) .alert{background:rgba(255,255,255,.55);color:var(--hero-ink)}
+#heroProg:empty{display:none}
+#heroProg{margin:-4px 0 12px}
+.hp-t{text-align:center;font-size:13px;font-weight:700;color:var(--hero-ink)}
+.hp-b{height:10px;border-radius:99px;background:rgba(255,255,255,.45);margin-top:6px;overflow:hidden}
+.hp-b i{display:block;height:100%;border-radius:99px;background:#fff;transition:width .6s ease}
+.kpis .kpi:nth-child(4n+1){background:var(--k1)}.kpis .kpi:nth-child(4n+2){background:var(--k2)}.kpis .kpi:nth-child(4n+3){background:var(--k3)}.kpis .kpi:nth-child(4n){background:var(--k4)}
+.kpi .v{font-weight:800;font-size:25px}
+.btn{border-radius:99px;font-weight:800}
+.btn.small{border-radius:99px}
+input,select,textarea{border-radius:14px}
+nav.tabs{border:0;box-shadow:0 -6px 20px -10px rgba(120,60,20,.25)}
+nav.tabs button svg{transition:background .25s,transform .2s}
+nav.tabs button.on svg{background:var(--accent-soft);border-radius:99px;padding:3px 14px;width:52px;height:30px}
+.tag{border-radius:99px;font-weight:800}
+.c{border-radius:50%}
+.typepick button,.cal-mode{border-radius:99px}
+.cal-mode button{border-radius:99px}
+.sheet{border-radius:26px 26px 0 0}
+/* microinteracciones */
+@keyframes v32entra{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes v32crece{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes v32sube{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+#view.anim > *{animation:v32entra .4s cubic-bezier(.2,.8,.2,1) both}
+#view.anim > *:nth-child(2){animation-delay:.05s}#view.anim > *:nth-child(3){animation-delay:.1s}#view.anim > *:nth-child(4){animation-delay:.15s}#view.anim > *:nth-child(5){animation-delay:.2s}#view.anim > *:nth-child(n+6){animation-delay:.24s}
+#view.anim .bar i,#view.anim .stack,#view.anim .mbar,#view.anim .hp-b i{transform-origin:left;animation:v32crece .8s .15s cubic-bezier(.2,.8,.2,1) both}
+.sheet-bg.on .sheet{animation:v32sube .28s cubic-bezier(.2,.8,.2,1)}
+.btn,.kpi,.c,.mini,nav.tabs button,.typepick button,.cal-mode button{transition:transform .15s ease,background-color .2s,box-shadow .2s}
+.btn:active,.c:active,.kpi:active,.mini:active,.typepick button:active{transform:scale(.96)}
+nav.tabs button:active svg{transform:scale(.85)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
 #printArea{display:none}
 @media print{
   body{padding:0!important;background:#fff!important}
@@ -270,7 +324,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v31";
+const APP_VERSION = "v32";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -639,6 +693,17 @@ function miniHTML(){
 function renderMini(){ const m=document.getElementById("mini"); if(m) m.innerHTML = tab==="horas" ? miniHTML() : ""; }
 
 /* ============================ VISTAS ============================ */
+let lastViewKey=""; // v32
+function heroProgUpd(){ // v32: barra de jornada en curso en la tarjeta de Inicio (solo muestra, no guarda nada)
+  const el=document.getElementById("heroProg"); if(!el) return;
+  const tk=todayKey(), e=dayEntry(tk), t=teorDia(tk);
+  if(!e||!e.e||e.s||!t){ el.innerHTML=""; return; }
+  const pa = esPartida(tk) ? (e.p!==undefined?Number(e.p):Number(S.perfil.pausaDef)||0) : 0;
+  const ini=toMin(e.e), plan=Math.round(t*60)+pa; let dentro=toMin(hhmm())-ini; if(dentro<0) dentro+=1440;
+  const pct=Math.min(100,dentro/plan*100), q=plan-dentro;
+  const txt = q>=0 ? `Llevas ${Math.floor(dentro/60)} h ${pad(dentro%60)} min · quedan ${Math.floor(q/60)} h ${pad(q%60)} min` : `Jornada cumplida · +${Math.floor(-q/60)} h ${pad(-q%60)} min`;
+  el.innerHTML=`<div class="hp-t">${txt}</div><div class="hp-b"><i style="width:${pct.toFixed(1)}%"></i></div>`;
+}
 function render(){
   saveUI(); document.body.classList.toggle("oculto",oculto);
   const eye=document.getElementById("eyeBtn"); if(eye){ eye.innerHTML = oculto?EYE_OFF:EYE_ON; eye.setAttribute("aria-label", oculto?"Mostrar importes":"Ocultar importes"); }
@@ -648,6 +713,8 @@ function render(){
   renderMini();
   const v=document.getElementById("view");
   v.innerHTML = ({inicio:vInicio,horas:vHoras,calendario:vCalendario,vacaciones:vVacaciones,nomina:vNomina,ajustes:vAjustes})[tab]();
+  { const vk=tab+"|"+cur.y+"-"+cur.m; if(vk!==lastViewKey){ lastViewKey=vk; v.classList.remove("anim"); void v.offsetWidth; v.classList.add("anim"); } } // v32: animación de entrada
+  heroProgUpd(); // v32: progreso de la jornada en directo
   if(tab==="calendario" && calVista==="anio" && !calScrolled){ calScrolled=true; const t=document.getElementById("mon-"+cur.m); if(t) setTimeout(()=>{ const top=t.getBoundingClientRect().top+window.scrollY-document.querySelector("header").offsetHeight-((document.querySelector(".calbar")||{}).offsetHeight||0)-8; window.scrollTo(0,Math.max(0,top)); },30); }
 }
 
@@ -666,6 +733,7 @@ function vInicio(){
         return `<div class="alert info center" style="margin:-4px 0 12px">Salida prevista: <b style="font-size:17px">${salidaPrevista(e,tk,pa)}</b>${esPartida(tk)?` con ${pa}′ de comida`:" (jornada continua)"}${P.autoSalida?`<div class="note" style="margin-top:4px">Se fichará la salida automáticamente a esa hora. Si sales en otro momento, pulsa "Fichar salida".</div>`:""}
         ${esPartida(tk)?`<div style="margin-top:6px">Comida: ${[Number(P.pausaMin),45,Number(P.pausaDef)].filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b).map(v=>`<button class="btn small ${pa===v?"":"ghost"}" style="margin:2px" data-act="pausa" data-v="${v}">${v}′ → ${salidaPrevista(e,tk,v)}</button>`).join("")}</div>`:""}</div>`; })():""}
       ${e&&e.e&&toMin(e.e)<toMin(S.perfil.flexDesde||"00:00")?`<div class="alert warn center" style="margin:-4px 0 12px">Has entrado antes de las ${esc(S.perfil.flexDesde)}, fuera de la flexibilidad horaria.</div>`:""}
+      <div id="heroProg"></div>
       <div class="btns">
         <button class="btn" data-act="in" ${e&&e.e&&!e.s?"disabled style='opacity:.5'":""}>Fichar entrada</button>
         <button class="btn sec" data-act="out" ${!e||!e.e||e.s?"disabled style='opacity:.5'":""}>Fichar salida</button>
@@ -791,7 +859,7 @@ function vCalendario(){
     <div class="calhint"><span>${hint}</span>${calMode==="vac"?`<button class="btn small ${calRangeOn?"":"ghost"}" data-act="calRange">${calRangeOn?"Cancelar rango":"Rango"}</button>`:""}</div>
   </div>`;
 
-  const leyenda = `<div class="legend"><span><i style="background:#c0392b"></i>Nacional</span><span><i style="background:#d9822b"></i>Aragón</span><span><i style="background:#8e44ad"></i>Local Zaragoza</span><span><i style="background:#34495e"></i>Festivo marcado por ti</span><span><i style="background:var(--ok)"></i>Vacaciones</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>Planificadas</span><span><i style="background:#2a9d8f"></i>Libre retribuido</span><span><i style="background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)"></i>Teletrabajo</span><span><i style="background:var(--bad-soft);box-shadow:inset 0 0 0 1px var(--bad)"></i>Permiso / baja</span></div>
+  const leyenda = `<div class="legend"><span><i style="background:var(--f-nac)"></i>Nacional</span><span><i style="background:var(--f-aut)"></i>Aragón</span><span><i style="background:var(--f-loc)"></i>Local Zaragoza</span><span><i style="background:var(--f-fest)"></i>Festivo marcado por ti</span><span><i style="background:var(--ok)"></i>Vacaciones</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>Planificadas</span><span><i style="background:var(--f-lret)"></i>Libre retribuido</span><span><i style="background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)"></i>Teletrabajo</span><span><i style="background:var(--bad-soft);box-shadow:inset 0 0 0 1px var(--bad)"></i>Permiso / baja</span></div>
     ${y===2027?`<div class="note">Los festivos locales de 2027 (San Valero y Cincomarzada, con punto blanco) son provisionales hasta su publicación en el BOA.</div>`:""}
     ${!HOL[y+"-01-01"]?`<div class="alert warn" style="margin-top:8px">No hay festivos oficiales cargados para ${y}. Márcalos con el modo "Editar día" → Festivo.</div>`:""}`;
 
@@ -1459,6 +1527,7 @@ document.addEventListener("click", ev=>{
   if(a==="ynext"){ cur.y++; calScrolled=true; render(); window.scrollTo(0,0); return; }
   if(a==="prev"){ cur.m--; if(cur.m<1){cur.m=12;cur.y--;} render(); }
   if(a==="next"){ cur.m++; if(cur.m>12){cur.m=1;cur.y++;} render(); }
+  if((a==="in"||a==="out") && navigator.vibrate){ try{ navigator.vibrate(25); }catch(_){} } // v32: pequeña vibración al fichar (Android)
   if(a==="in"){ const tk=todayKey(); const e={...(dayEntry(tk)||{})}; e.e=hhmm(); delete e.s; if(!e.t) e.t=tipoOf(tk,null)==="libre"?"trabajo":tipoOf(tk,null); setDay(tk,e); render(); }
   if(a==="out"){ const tk=todayKey(); const e={...(dayEntry(tk)||{})}; e.s=hhmm(); delete e.auto; if(e.p===undefined && esPartida(tk)) e.p=Number(S.perfil.pausaDef)||0; setDay(tk,e); render(); }
   if(a==="pausa"){ const tk=todayKey(); const e={...(dayEntry(tk)||{})}; e.p=Number(b.dataset.v); setDay(tk,e); render(); }
@@ -1653,7 +1722,7 @@ document.addEventListener("change", ev=>{
   }
 });
 
-setInterval(()=>{ const c=document.getElementById("clock"); if(c) c.textContent=hhmm(); if(!isTyping()) renderMini(); if(autoClose() && !document.querySelector(".sheet-bg.on") && !isTyping()) render(); },15000);
+setInterval(()=>{ const c=document.getElementById("clock"); if(c) c.textContent=hhmm(); heroProgUpd(); if(!isTyping()) renderMini(); if(autoClose() && !document.querySelector(".sheet-bg.on") && !isTyping()) render(); },15000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && autoClose()) render(); });
 render();
 initStore();
