@@ -126,6 +126,18 @@ table.t td:first-child,table.t th:first-child{text-align:left}
 table.t th{color:var(--muted);font-weight:600}
 details summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
 .hidden{display:none}
+/* v33: Ajustes desplegables */
+details.fold{padding:0;overflow:hidden}
+details.fold > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px;font-size:inherit;-webkit-tap-highlight-color:transparent}
+details.fold > summary::-webkit-details-marker{display:none}
+details.fold > summary h2{margin:0}
+details.fold > summary::after{content:"";flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--accent-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff5a36' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+details.fold[open] > summary::after{transform:rotate(180deg)}
+details.fold[open] > summary{padding-bottom:6px}
+details.fold > .fold-body{padding:0 14px 14px}
+details.fold[open] > .fold-body{animation:v32entra .3s cubic-bezier(.2,.8,.2,1) both}
+.fold-tools{display:flex;gap:8px;justify-content:flex-end;margin:0 0 10px}
+.fold-tools .btn{width:auto;flex:0 0 auto;padding:7px 14px;font-size:13px}
 .yearnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .yearnav b{font-size:20px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted);margin-top:8px}
@@ -324,7 +336,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v32";
+const APP_VERSION = "v33";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -1240,7 +1252,7 @@ function vNomina(){
   const real = nm.netoReal? Number(nm.netoReal):null;
   const diff = real!==null ? real-n.neto : null;
   const L=(k,v,cls="")=>`<div class="row ${cls}"><span class="k">${k}</span><span>${v}</span></div>`;
-  return `${n.warn.map(w=>`<div class="alert warn">${esc(w)}</div>`).join("")}
+  return plegar(`${n.warn.map(w=>`<div class="alert warn">${esc(w)}</div>`).join("")}
   <button class="btn sec" style="margin-bottom:12px" data-act="recibo">📄 Ver / exportar recibo de este mes</button>
   <div class="kpis" style="margin-bottom:12px">
     <div class="kpi"><div class="l">Bruto estimado</div><div class="v">${eur(n.bruto)}</div><div class="s">${monthName(cur.y,cur.m)}</div></div>
@@ -1323,14 +1335,29 @@ function vNomina(){
     </div>
     <label>Notas</label><input type="text" data-nm="notas" value="${esc(nm.notas??"")}" placeholder="p. ej. atrasos, regularización IRPF…">
   </div>
-  <div class="note">Estimación orientativa. El IRPF usa el porcentaje que pones en Ajustes, sácalo de tu última nómina. La compensación por teletrabajo no cotiza a la Seguridad Social (criterio de la Tesorería, concepto «gastos de teletrabajo») y, por defecto, se le aplica IRPF (cantidad fija sin justificar gastos); puedes cambiarlo en Ajustes. Las dietas y comidas del convenio se tratan como exentas.</div>`;
+  <div class="note">Estimación orientativa. El IRPF usa el porcentaje que pones en Ajustes, sácalo de tu última nómina. La compensación por teletrabajo no cotiza a la Seguridad Social (criterio de la Tesorería, concepto «gastos de teletrabajo») y, por defecto, se le aplica IRPF (cantidad fija sin justificar gastos); puedes cambiarlo en Ajustes. Las dietas y comidas del convenio se tratan como exentas.</div>`, ["Datos de este mes","Tu nómina real"]);
 }
 
+/* v33: secciones desplegables en Ajustes y en Nómina (Datos de este mes, Tu nómina real). Solo cambia cómo se ven; no guarda nada (lo abierto se recuerda mientras la app está abierta). */
+const ajAbiertos = new Set();
+function plegar(html, solo){ // solo: lista de títulos a plegar (sin lista, todas las tarjetas)
+  const t=document.createElement("template"); t.innerHTML=html;
+  [...t.content.children].forEach(c=>{
+    const h=c.classList.contains("card") && c.querySelector(":scope > h2"); if(!h) return;
+    const d=document.createElement("details"), s=document.createElement("summary"), body=document.createElement("div");
+    const k=h.textContent.trim(); if(solo && !solo.includes(k)) return; d.className="card fold"; d.dataset.fold=k; if(ajAbiertos.has(k)) d.open=true;
+    s.appendChild(h); body.className="fold-body"; while(c.firstChild) body.appendChild(c.firstChild);
+    d.append(s,body); c.replaceWith(d);
+  });
+  return t.innerHTML;
+}
+function plegarAjustes(html){ return `<div class="fold-tools"><button class="btn ghost" data-act="ajAbrir">Abrir todo</button><button class="btn ghost" data-act="ajCerrar">Cerrar todo</button></div>`+plegar(html); }
+document.addEventListener("toggle", ev=>{ const d=ev.target; if(d.matches && d.matches("details.fold")){ if(d.open) ajAbiertos.add(d.dataset.fold); else ajAbiertos.delete(d.dataset.fold); } }, true);
 function vAjustes(){
   const p=S.perfil;
   const opt=(v,t,sel)=>`<option value="${v}" ${String(sel)===String(v)?"selected":""}>${t}</option>`;
   const ty=lastYear(SB,now0.getFullYear());
-  return `<div class="card"><h2>Tu categoría</h2>
+  return plegarAjustes(`<div class="card"><h2>Tu categoría</h2>
     <label>Grupo y nivel retributivo</label>
     <select data-p="nivel">${[1,2,3,4,5,6,7,8,9].map(n=>opt(n,`Nivel ${n} · ${GRUPOS[n]} · ${eur(SB[ty][n])}/mes`,p.nivel)).join("")}</select>
     <div class="note">Importes de las tablas ${ty} del convenio (sueldo base mensual, 14 pagas).</div>
@@ -1461,7 +1488,7 @@ function vAjustes(){
   </div>
   <div class="card"><h2>Fuentes y límites</h2>
     <div class="note" style="margin-top:0">Convenio colectivo estatal de mediación de seguros privados 2023-2026 (BOE-A-2023-23188, 15/11/2023), revisado sobre el texto oficial: arts. 9 (teletrabajo), 33 (jornada), 35 (vacaciones), 37 (horas extra), 39-43 (salario, complementos y pagas), 46 (dietas), 48 (incrementos), 64 (IT) y 67 (jubilación), y anexo IV (tablas 2026). No se ha revisado la corrección de errores del BOE de 08/06/2024. Durante una baja (IT), la empresa completa hasta el 100 % de la retribución durante un máximo de 18 meses (art. 64). Por eso la app no reduce la nómina en esos días. SMI 2026: RD 126/2026. Cotización 2026: Orden PJC/297/2026.<br><br>Es una herramienta de control personal. No sustituye a tu nómina oficial ni al registro de jornada de la empresa. El IRPF se calcula con el porcentaje que pongas, no con el algoritmo de la AEAT. Ante cualquier discrepancia, consulta el texto del BOE, la representación sindical o la empresa.</div>
-  </div>`;
+  </div>`);
 }
 
 /* ============================ EDICIÓN DE DÍA ============================ */
@@ -1553,6 +1580,7 @@ document.addEventListener("click", ev=>{
   }
   if(a==="export"){ const blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"}); const u=URL.createObjectURL(blob); const l=document.createElement("a"); l.href=u; l.download=`mi-control-copia-${todayKey()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); setStatus("Copia descargada"); }
   if(a==="import"){ document.getElementById("impFile").click(); }
+  if(a==="ajAbrir"||a==="ajCerrar"){ document.querySelectorAll("details.fold").forEach(d=>{ d.open = a==="ajAbrir"; }); return; }
   if(a==="doImport"){ leerCopia(document.getElementById("impTxt").value); }
   if(a==="restAnadir"){ aplicarCopia("anadir"); }
 });
