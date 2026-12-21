@@ -244,8 +244,25 @@ nav.tabs button:active svg{transform:scale(.85)}
 .jobsw{display:flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px;gap:3px;margin:0 0 12px}
 .jobsw button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;font-size:13px;padding:7px 10px;border-radius:99px}
 .jobsw button.on{background:var(--accent);color:#fff}
-body.ev{--accent:#0f8f80;--accent-soft:#d3f1ec;--hero:linear-gradient(160deg,#9be7c4 0%,#3cc3a8 55%,#0f8f80 100%);--hero-ink:#08352f}
-@media (prefers-color-scheme: dark){ body.ev{--accent:#2bb3a1;--accent-soft:#123a35;--hero:linear-gradient(160deg,#7fd8b8 0%,#2bb3a1 55%,#0d6f63 100%);--hero-ink:#04241f} }
+/* v35: colores corporativos (solo la paleta, sin logotipos), sacados de las webs oficiales:
+   HOMESERVE (homeserve.es, HomeServeStyles.min.css y logotipo): rojo #e7342c, beige #eceae6, azul #0096c8.
+   AM Cargo (amcargo.es, logotipo e icono): azules #0068a8 / #0081be / #009bce y azul oscuro #1e2a34. */
+body.hs{--accent:#e7342c;--accent-soft:#fde4e2;--bg:#f7f6f3;--line:#eceae6;--k2:#fde4e2;--k1:#e0f2f9;
+  --hero:linear-gradient(160deg,#f0645d 0%,#e7342c 55%,#c8231c 100%);--hero-ink:#fff;--sombra:0 2px 0 #eceae6,0 10px 24px -14px rgba(120,30,20,.3)}
+body.hs .sfal{color:#0096c8} /* falta de horas en azul HomeServe para no confundirla con el exceso en rojo */
+body.ev{--accent:#0068a8;--accent-soft:#dcecf7;--bg:#f3f7fa;--line:#dde7ee;--ink:#1e2a34;--muted:#5f7180;--k1:#dcecf7;--k2:#e3f4fa;
+  --hero:linear-gradient(160deg,#009bce 0%,#0081be 50%,#0068a8 100%);--hero-ink:#fff;--sombra:0 2px 0 #dde7ee,0 10px 24px -14px rgba(0,60,110,.35)}
+@media (prefers-color-scheme: dark){
+  body.hs{--accent:#ff5a52;--accent-soft:#4a1b18;--bg:#1a1514;--card:#251d1b;--line:#3a2e2b;--k1:#14303b;--k2:#4a1b18;
+    --hero:linear-gradient(160deg,#e7342c 0%,#c8231c 60%,#9e1a14 100%);--hero-ink:#fff}
+  body.hs .sfal{color:#3cb8e0}
+  body.ev{--accent:#2ea3d8;--accent-soft:#0f3550;--bg:#121a21;--card:#1e2a34;--ink:#eaf2f8;--muted:#93a8b8;--line:#2c3c49;--k1:#16344a;--k2:#173c47;--k3:#14372d;--k4:#3a3418;
+    --hero:linear-gradient(160deg,#009bce 0%,#0081be 50%,#0068a8 100%);--hero-ink:#fff}
+}
+body.hs #view .card:has(.clock) .btns .btn.sec,body.ev #view .card:has(.clock) .btns .btn.sec{background:rgba(255,255,255,.25);color:#fff}
+body.hs #view .card:has(.clock) .alert,body.ev #view .card:has(.clock) .alert{background:rgba(255,255,255,.92);color:#2a1e17}
+body.ev #view .card:has(.clock) label{color:#fff}
+body.hs details.fold > summary::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e7342c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
 .evtareas{min-height:96px;resize:vertical;line-height:1.4}
 .day .evtx{color:var(--ink);font-size:13px;margin-top:2px;white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .evprev{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;max-height:70vh}
@@ -354,7 +371,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v34";
+const APP_VERSION = "v35";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -1795,7 +1812,7 @@ function setTrabajo(j){ trabajo=j; try{ localStorage.setItem(JOB_KEY,j); }catch(
 function jobSwUpd(){
   document.querySelectorAll("#jobsw button").forEach(b=>b.classList.toggle("on",b.dataset.job===trabajo));
   const ev=trabajo==="eventual";
-  document.body.classList.toggle("ev",ev);
+  document.body.classList.toggle("ev",ev); document.body.classList.toggle("hs",!ev); // v35: colores de cada empresa
   document.getElementById("tabs").style.display=ev?"none":"";
   document.getElementById("evtabs").style.display=ev?"flex":"none";
   document.getElementById("title").textContent=ev?"AM Cargo":JOB_TXT.title;
