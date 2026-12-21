@@ -240,6 +240,16 @@ nav.tabs button.on svg{background:var(--accent-soft);border-radius:99px;padding:
 nav.tabs button:active svg{transform:scale(.85)}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* v34: trabajo eventual */
+.jobsw{display:flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px;gap:3px;margin:0 0 12px}
+.jobsw button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;font-size:13px;padding:7px 10px;border-radius:99px}
+.jobsw button.on{background:var(--accent);color:#fff}
+body.ev{--accent:#0f8f80;--accent-soft:#d3f1ec;--hero:linear-gradient(160deg,#9be7c4 0%,#3cc3a8 55%,#0f8f80 100%);--hero-ink:#08352f}
+@media (prefers-color-scheme: dark){ body.ev{--accent:#2bb3a1;--accent-soft:#123a35;--hero:linear-gradient(160deg,#7fd8b8 0%,#2bb3a1 55%,#0d6f63 100%);--hero-ink:#04241f} }
+.evtareas{min-height:96px;resize:vertical;line-height:1.4}
+.day .evtx{color:var(--ink);font-size:13px;margin-top:2px;white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.evprev{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;max-height:70vh}
+
 #printArea{display:none}
 @media print{
   body{padding:0!important;background:#fff!important}
@@ -265,6 +275,7 @@ nav.tabs button:active svg{transform:scale(.85)}
     </div>
     </div>
   </header>
+  <div class="jobsw" id="jobsw" role="group" aria-label="Trabajo"><button data-job="principal">Principal</button><button data-job="eventual">Eventual</button></div>
   <div id="banner"></div>
   <div id="mini"></div>
   <main id="view"></main>
@@ -279,6 +290,13 @@ nav.tabs button:active svg{transform:scale(.85)}
   <button data-tab="vacaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Vacaciones</button>
   <button data-tab="nomina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Nómina</button>
   <button data-tab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
+</nav>
+
+<nav class="tabs" id="evtabs" style="display:none">
+  <button data-evtab="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+  <button data-evtab="horas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horas</button>
+  <button data-evtab="informe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Informe</button>
+  <button data-evtab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Ajustes</button>
 </nav>
 
 <div class="sheet-bg" id="sheetbg"><div class="sheet" id="sheet"></div></div>
@@ -336,7 +354,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v33";
+const APP_VERSION = "v34";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -702,7 +720,7 @@ function miniHTML(){
   }
   return `<div class="mini" data-act="goInicio"><div class="mt"><div class="ml">${esc(label)}</div><div class="mv${value.startsWith("+")?" neg":""}">${esc(value)}</div><div class="mbar">${bar}</div></div>${btn}</div>`;
 }
-function renderMini(){ const m=document.getElementById("mini"); if(m) m.innerHTML = tab==="horas" ? miniHTML() : ""; }
+function renderMini(){ const m=document.getElementById("mini"); if(m) m.innerHTML = (tab==="horas" && trabajo!=="eventual") ? miniHTML() : ""; }
 
 /* ============================ VISTAS ============================ */
 let lastViewKey=""; // v32
@@ -717,6 +735,7 @@ function heroProgUpd(){ // v32: barra de jornada en curso en la tarjeta de Inici
   el.innerHTML=`<div class="hp-t">${txt}</div><div class="hp-b"><i style="width:${pct.toFixed(1)}%"></i></div>`;
 }
 function render(){
+  jobSwUpd(); if(trabajo==="eventual") return renderEv(); // v34: el trabajo eventual tiene sus propias pantallas
   saveUI(); document.body.classList.toggle("oculto",oculto);
   const eye=document.getElementById("eyeBtn"); if(eye){ eye.innerHTML = oculto?EYE_OFF:EYE_ON; eye.setAttribute("aria-label", oculto?"Mostrar importes":"Ocultar importes"); }
   document.getElementById("monthlabel").textContent = new Date(cur.y,cur.m-1,1).toLocaleDateString("es-ES",{month:"short",year:"numeric"}).replace(".","");
@@ -1578,7 +1597,7 @@ document.addEventListener("click", ev=>{
       d.setDate(d.getDate()+1); n++; }
     render();
   }
-  if(a==="export"){ const blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"}); const u=URL.createObjectURL(blob); const l=document.createElement("a"); l.href=u; l.download=`mi-control-copia-${todayKey()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); setStatus("Copia descargada"); }
+  if(a==="export"){ const blob=new Blob([JSON.stringify({...S, eventual:EV},null,1)],{type:"application/json"}); const u=URL.createObjectURL(blob); const l=document.createElement("a"); l.href=u; l.download=`mi-control-copia-${todayKey()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); setStatus("Copia descargada"); }
   if(a==="import"){ document.getElementById("impFile").click(); }
   if(a==="ajAbrir"||a==="ajCerrar"){ document.querySelectorAll("details.fold").forEach(d=>{ d.open = a==="ajAbrir"; }); return; }
   if(a==="doImport"){ leerCopia(document.getElementById("impTxt").value); }
@@ -1661,11 +1680,11 @@ function contarDias(months){ return Object.values(months||{}).reduce((a,m)=>a+Ob
 function leerCopia(t){
   let o; try{ t=String(t||"").replace(/^﻿/,"").trim(); o=JSON.parse(t); }catch(e){ return restaurarError("El archivo no es una copia válida (no se puede leer como copia de la app)."); }
   if(!o || typeof o!=="object" || !o.perfil || typeof o.perfil!=="object") return restaurarError("El archivo no parece una copia de esta app (falta el perfil).");
-  copiaPendiente = {perfil:o.perfil, months:(o.months&&typeof o.months==="object")?o.months:{}, nominas:(o.nominas&&typeof o.nominas==="object")?o.nominas:{}};
+  copiaPendiente = {perfil:o.perfil, months:(o.months&&typeof o.months==="object")?o.months:{}, nominas:(o.nominas&&typeof o.nominas==="object")?o.nominas:{}, eventual:(o.eventual&&typeof o.eventual==="object"&&o.eventual.dias&&typeof o.eventual.dias==="object")?o.eventual:null}; // v34: trabajo eventual (las copias antiguas no lo llevan)
   const nd=contarDias(copiaPendiente.months), nAct=contarDias(S.months);
   const sh=document.getElementById("sheet");
   sh.innerHTML=`<h3>Restaurar copia</h3>
-    <div class="note" style="margin-top:0">La copia tiene <b>${nd}</b> ${nd===1?"día anotado":"días anotados"}. En este móvil hay <b>${nAct}</b>.</div>
+    <div class="note" style="margin-top:0">La copia tiene <b>${nd}</b> ${nd===1?"día anotado":"días anotados"}. En este móvil hay <b>${nAct}</b>.${copiaPendiente.eventual?` Trabajo eventual: <b>${Object.keys(copiaPendiente.eventual.dias).length}</b> en la copia y <b>${Object.keys(EV.dias).length}</b> aquí.`:""}</div>
     <button class="btn" style="margin-top:10px;width:100%" data-act="restAnadir">Añadir mis registros</button>
     <div class="note">Añade los fichajes, vacaciones y datos de nómina de la copia que falten aquí. <b>No cambia tus ajustes</b> (IRPF, datos del recibo, pagas…). Si un día está en los dos sitios, se queda el de este móvil.${perfilVacio()?" Como este móvil aún no tiene tus ajustes, también se copiarán los de la copia.":""}</div>
     <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cancelar</button>`;
@@ -1688,12 +1707,18 @@ function aplicarCopia(modo){
         for(const [f,v] of Object.entries(o)){ if(dst[f]===undefined){ dst[f]=v; nomAnad++; } } }
     }
   }
+  let evAnad=0; // v34: días del trabajo eventual que falten aquí (los que ya hay no se tocan)
+  if(c.eventual){
+    const ep=EV.perfil; if(!ep.trabNombre && !ep.empNombre && !ep.trabNif && !ep.concepto && c.eventual.perfil && typeof c.eventual.perfil==="object") EV.perfil={...EV_PERFIL,...c.eventual.perfil};
+    for(const [d,v] of Object.entries(c.eventual.dias)){ if(/^\d{4}-\d{2}-\d{2}$/.test(d) && v && typeof v==="object" && !EV.dias[d]){ EV.dias[d]=v; evAnad++; } }
+    try{ localStorage.setItem(EV_KEY, JSON.stringify(EV)); }catch(e){}
+  }
   lsSave();
   let ok=false; try{ ok = localStorage.getItem(LS_KEY)===JSON.stringify(S); }catch(e){}
   closeSheetSilencioso(); tab="inicio"; render(); window.scrollTo(0,0);
   if(!ok) return banner(`<div class="alert bad">Se ha cargado la copia, pero este navegador no ha dejado guardarla. ¿Estás en modo privado?</div>`);
   setStatus("Copia restaurada");
-  const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}. ${nuevo?"También se han copiado tus ajustes, porque este móvil no tenía.":"Tus ajustes no han cambiado."}`;
+  const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}${evAnad?`, ${evAnad} ${evAnad===1?"día":"días"} del trabajo eventual`:""}. ${nuevo?"También se han copiado tus ajustes, porque este móvil no tenía.":"Tus ajustes no han cambiado."}`;
   banner(`<div class="alert info">${msg}</div>`); setTimeout(()=>banner(""),12000);
 }
 function abrirDesglose(){
@@ -1752,6 +1777,269 @@ document.addEventListener("change", ev=>{
 
 setInterval(()=>{ const c=document.getElementById("clock"); if(c) c.textContent=hhmm(); heroProgUpd(); if(!isTyping()) renderMini(); if(autoClose() && !document.querySelector(".sheet-bg.on") && !isTyping()) render(); },15000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && autoClose()) render(); });
+/* ============================ TRABAJO EVENTUAL (v34) ============================
+   Segundo trabajo con datos propios, guardados en "micontrol-eventual-v1".
+   No lee ni escribe los datos del trabajo principal (micontrol-mediacion-v1) ni su estado de pantalla (micontrol-ui).
+   El trabajo elegido (principal o eventual) se recuerda aparte, en "micontrol-trabajo".
+   Cada día: tramos de entrada y salida (o horas a mano), tarifa €/h propia, lugar o cliente y tareas realizadas. */
+const EV_KEY="micontrol-eventual-v1", JOB_KEY="micontrol-trabajo";
+const EV_PERFIL={tarifa:40, trabNombre:"", trabNif:"", trabTel:"", empNombre:"", empCif:"", concepto:"", verImporte:true};
+let EV={perfil:{...EV_PERFIL}, dias:{}};
+let trabajo="principal"; try{ if(localStorage.getItem(JOB_KEY)==="eventual") trabajo="eventual"; }catch(e){}
+let evTab="inicio", evCur={y:now0.getFullYear(), m:now0.getMonth()+1}, evInf=null;
+const JOB_TXT={title:document.getElementById("title").textContent, sub:(document.querySelector("header .sub")||{}).textContent||""};
+function evLoad(){ try{ const t=localStorage.getItem(EV_KEY); if(t){ const o=JSON.parse(t); EV={perfil:{...EV_PERFIL,...((o&&o.perfil)||{})}, dias:(o&&o.dias&&typeof o.dias==="object")?o.dias:{}}; } }catch(e){} }
+function evSave(){ try{ localStorage.setItem(EV_KEY, JSON.stringify(EV)); setStatus("Guardado en este dispositivo · trabajo eventual"); }catch(e){ setStatus("No se ha podido guardar en este navegador",true); } }
+evLoad();
+function setTrabajo(j){ trabajo=j; try{ localStorage.setItem(JOB_KEY,j); }catch(e){} closeSheetSilencioso(); banner(""); render(); window.scrollTo(0,0); }
+function jobSwUpd(){
+  document.querySelectorAll("#jobsw button").forEach(b=>b.classList.toggle("on",b.dataset.job===trabajo));
+  const ev=trabajo==="eventual";
+  document.body.classList.toggle("ev",ev);
+  document.getElementById("tabs").style.display=ev?"none":"";
+  document.getElementById("evtabs").style.display=ev?"flex":"none";
+  document.getElementById("title").textContent=ev?"Eventual":JOB_TXT.title;
+  const sb=document.querySelector("header .sub"); if(sb) sb.textContent=ev?"Horas y trabajos realizados":JOB_TXT.sub;
+}
+/* ---- Cálculos ---- */
+const evEur = n => fmtNum(n,2)+"\u00a0€";
+function evTramos(d){ return (d&&Array.isArray(d.tr))?d.tr.filter(t=>t&&t.e):[]; }
+function evMin(t){ if(!t||!t.e||!t.s) return 0; let m=toMin(t.s)-toMin(t.e); if(m<0) m+=1440; return m; }
+function evHoras(d){ if(!d) return 0; const tr=evTramos(d); if(tr.length) return tr.reduce((a,t)=>a+evMin(t),0)/60; if(d.h!==undefined&&d.h!=="") return Math.max(0,Number(d.h)||0); return 0; }
+function evTarifa(d){ return d&&d.tf!==undefined&&d.tf!==""&&d.tf!==null?Number(d.tf)||0:Number(EV.perfil.tarifa)||0; }
+function evImporte(d){ return r2(evHoras(d)*evTarifa(d)); }
+function evHorario(d){ const tr=evTramos(d); if(tr.length) return tr.map(t=>`${t.e}–${t.s||"…"}`).join(" · "); return d&&d.h!==undefined&&d.h!==""?"horas a mano":""; }
+function evMesAB(y,m){ return [`${ymKey(y,m)}-01`,`${ymKey(y,m)}-${pad(daysIn(y,m))}`]; }
+function evRango(a,b){ const ks=Object.keys(EV.dias).filter(k=>k>=a&&k<=b).sort(); let h=0,imp=0,n=0; ks.forEach(k=>{ const d=EV.dias[k], x=evHoras(d); if(x>0){ h+=x; n++; } imp+=evImporte(d); }); return {ks,h,imp:r2(imp),n}; }
+function evAbierto(){ const tk=todayKey(), ay=new Date(); ay.setDate(ay.getDate()-1); for(const k of [tk,dkey(ay)]){ const tr=evTramos(EV.dias[k]); if(tr.length && !tr[tr.length-1].s) return k; } return null; }
+const evFecha = (k,o) => new Date(k+"T12:00:00").toLocaleDateString("es-ES",o||{weekday:"long",day:"numeric",month:"long"});
+/* ---- Vistas ---- */
+function renderEv(){
+  document.body.classList.toggle("oculto",oculto);
+  const eye=document.getElementById("eyeBtn"); if(eye){ eye.innerHTML = oculto?EYE_OFF:EYE_ON; eye.setAttribute("aria-label", oculto?"Mostrar importes":"Ocultar importes"); }
+  document.getElementById("monthlabel").textContent = new Date(evCur.y,evCur.m-1,1).toLocaleDateString("es-ES",{month:"short",year:"numeric"}).replace(".","");
+  document.getElementById("monthnav").style.visibility = (evTab==="inicio"||evTab==="horas")?"visible":"hidden";
+  document.querySelectorAll("#evtabs button").forEach(b=>b.classList.toggle("on",b.dataset.evtab===evTab));
+  const mi=document.getElementById("mini"); if(mi) mi.innerHTML="";
+  const v=document.getElementById("view");
+  v.innerHTML=({inicio:evVInicio,horas:evVHoras,informe:evVInforme,ajustes:evVAjustes})[evTab]();
+  { const vk="ev|"+evTab+"|"+evCur.y+"-"+evCur.m; if(vk!==lastViewKey){ lastViewKey=vk; v.classList.remove("anim"); void v.offsetWidth; v.classList.add("anim"); } }
+}
+function evKpis(){
+  const [a,b]=evMesAB(evCur.y,evCur.m), r=evRango(a,b);
+  return `<div class="kpis">
+    <div class="kpi"><div class="l">Horas de ${new Date(evCur.y,evCur.m-1,1).toLocaleDateString("es-ES",{month:"long"})}</div><div class="v">${fmtH(r.h)}</div><div class="s">${r.n} ${r.n===1?"día trabajado":"días trabajados"}</div></div>
+    <div class="kpi"><div class="l">Importe del mes</div><div class="v">${eur(r.imp)}</div><div class="s">tarifa actual ${eur(Number(EV.perfil.tarifa)||0)}/h</div></div>
+  </div>`;
+}
+function evVInicio(){
+  const tk=todayKey(), d=EV.dias[tk], ab=evAbierto(), trHoy=evTramos(d);
+  let st="Sin registrar hoy";
+  if(ab&&ab!==tk){ const t=evTramos(EV.dias[ab]); st=`Entrada de ayer a las ${t[t.length-1].e}, sin salida`; }
+  else if(ab) st=`Entrada a las ${trHoy[trHoy.length-1].e}${trHoy.length>1?` · llevas ${fmtH(evHoras(d))} en tramos anteriores`:""}`;
+  else if(trHoy.length) st=`Hoy: ${evHorario(d)} · ${fmtH(evHoras(d))}`;
+  else if(d&&evHoras(d)) st=`Hoy: ${fmtH(evHoras(d))} anotadas a mano`;
+  return `<div class="card"><h2>Hoy · ${evFecha(tk)}</h2>
+    <div class="clock" id="clock">${hhmm()}</div>
+    <div class="center note" style="margin:2px 0 12px">${esc(st)}</div>
+    <div class="btns">
+      <button class="btn" data-ev="in" ${ab?"disabled style='opacity:.5'":""}>${trHoy.length&&!ab?"Fichar otra entrada":"Fichar entrada"}</button>
+      <button class="btn sec" data-ev="out" ${!ab?"disabled style='opacity:.5'":""}>Fichar salida</button>
+    </div>
+    <label for="evHoyT">Tareas realizadas hoy</label>
+    <textarea id="evHoyT" class="evtareas" rows="4" data-evhoy="${tk}" placeholder="Escribe aquí lo que has hecho hoy">${esc((d&&d.tareas)||"")}</textarea>
+    <div class="note">Se guarda al salir del cuadro. Puedes anotar o corregir cualquier día en <b>Horas</b>.</div></div>
+  ${evKpis()}
+  <button class="btn sec" style="margin-top:12px" data-evtab="informe">📄 Sacar informe (PDF)</button>`;
+}
+function evVHoras(){
+  const [a,b]=evMesAB(evCur.y,evCur.m), r=evRango(a,b), tk=todayKey();
+  const rows=r.ks.slice().reverse().map(k=>{ const d=EV.dias[k], h=evHoras(d), dt=new Date(k+"T12:00:00");
+    return `<div class="day ${k===tk?"today":""}" data-evday="${k}">
+      <div class="d">${dt.getDate()}<small>${DOW[dt.getDay()]}</small></div>
+      <div class="info">${esc(evHorario(d))}${d.l?` · ${esc(d.l)}`:""}<div class="evtx">${d.tareas?esc(d.tareas):"<i>sin tareas anotadas</i>"}</div></div>
+      <div class="h">${h?fmtH(h):""}<small>${h?eur(evImporte(d)):""}</small></div></div>`; }).join("");
+  return `${evKpis()}
+  <button class="btn" style="margin:12px 0" data-ev="nuevo">+ Añadir día</button>
+  <div class="card">${rows?`<div class="days">${rows}</div>`:`<div class="note" style="margin:0">Este mes aún no hay días anotados. Ficha en Inicio o pulsa “Añadir día”.</div>`}</div>`;
+}
+function evVInforme(){
+  if(!evInf){ const [a,b]=evMesAB(evCur.y,evCur.m); evInf={a,b,todos:false}; }
+  const r=evRango(evInf.a,evInf.b), p=EV.perfil;
+  const faltan=[!p.trabNombre&&"tu nombre",!p.empNombre&&"la empresa"].filter(Boolean);
+  return `<div class="card"><h2>Informe de horas y trabajos</h2>
+    <div class="grid2"><div><label>Desde</label><input type="date" data-evinf="a" value="${esc(evInf.a)}"></div><div><label>Hasta</label><input type="date" data-evinf="b" value="${esc(evInf.b)}"></div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn small ghost" data-ev="rMes">Este mes</button><button class="btn small ghost" data-ev="rAnt">Mes anterior</button><button class="btn small ghost" data-ev="rAnio">Este año</button></div>
+    <label class="check"><input type="checkbox" data-evp="verImporte" ${p.verImporte!==false?"checked":""}> Mostrar tarifa e importe</label>
+    <label class="check"><input type="checkbox" data-evinf="todos" ${evInf.todos?"checked":""}> Incluir también los días sin anotar (con el cuadro en blanco)</label>
+    <div class="row" style="margin-top:10px"><span class="k">Días trabajados</span><span>${r.n}</span></div>
+    <div class="row"><span class="k">Horas</span><span>${fmtH(r.h)}</span></div>
+    ${p.verImporte!==false?`<div class="row tot"><span class="k">Importe</span><span>${eur(r.imp)}</span></div>`:""}
+    ${faltan.length?`<div class="alert info" style="margin:10px 0 0">Faltan ${faltan.join(" y ")} para la cabecera del informe. Puedes rellenarlos en <b>Ajustes</b> o escribirlos a mano en el papel.</div>`:""}
+    <div class="btns" style="margin-top:12px"><button class="btn" data-ev="infPrint">Imprimir / PDF</button><button class="btn sec" data-ev="infDown">Descargar PDF</button></div>
+  </div>
+  <div class="evprev"><div style="min-width:640px"><style>${EVINF_CSS}</style>${evInformeHTML(evInf.a,evInf.b)}</div></div>`;
+}
+function evVAjustes(){
+  const p=EV.perfil, I=(k,l,ph="")=>`<label>${l}</label><input type="text" data-evp="${k}" value="${esc(p[k])}" placeholder="${esc(ph)}">`;
+  return `<div class="card"><h2>Tarifa</h2>
+    <label>Precio por hora (€)</label><input type="number" step="0.01" inputmode="decimal" data-evp="tarifa" value="${esc(p.tarifa)}">
+    <div class="note">Se aplica a los días que anotes a partir de ahora. Cada día guarda su propia tarifa: cambiarla aquí no modifica los días ya anotados. Para cambiar la de un día concreto, ábrelo en <b>Horas</b>.</div></div>
+  <div class="card"><h2>Datos para el informe</h2>
+    ${I("trabNombre","Tu nombre y apellidos")}
+    <div class="grid2"><div>${I("trabNif","DNI / NIF")}</div><div>${I("trabTel","Teléfono o email")}</div></div>
+    ${I("empNombre","Empresa o cliente")}
+    ${I("empCif","CIF de la empresa")}
+    ${I("concepto","Trabajo o servicio","p. ej. Apoyo eventual en almacén")}
+    <div class="note">Salen en la cabecera del informe. Lo que dejes vacío aparece como línea en blanco para rellenarlo a mano.</div></div>
+  <div class="card"><h2>Copia de seguridad</h2>
+    <div class="btns"><button class="btn sec" data-act="export">Descargar copia</button><button class="btn ghost" data-act="import">Restaurar copia</button></div>
+    <input type="file" id="impFile" class="hidden">
+    <div class="note">Es la misma copia que en el trabajo principal: un solo archivo con los dos trabajos. Las copias antiguas se siguen pudiendo restaurar.</div></div>
+  <div class="card"><h2>Cómo se guarda</h2>
+    <div class="note" style="margin-top:0">El trabajo eventual tiene sus datos aparte, solo en este dispositivo. No cambia nada del trabajo principal: ni sus fichajes, ni sus horas, ni su nómina. Cambia de trabajo con el selector de arriba.</div></div>`;
+}
+/* ---- Editar un día ---- */
+const evTrRow = t => `<div class="grid2 evtr"><div><label>Entrada</label><input type="time" class="evE" value="${esc((t&&t.e)||"")}"></div><div><label>Salida</label><input type="time" class="evS" value="${esc((t&&t.s)||"")}"></div></div>`;
+function evOpenDay(date, nuevo){
+  const d=EV.dias[date]||{}, tr=evTramos(d);
+  const sh=document.getElementById("sheet");
+  sh.innerHTML=`<h3>${nuevo?"Añadir día":evFecha(date)}</h3>
+    ${nuevo?`<label>Fecha</label><input type="date" id="evF" value="${esc(date)}">`:""}
+    <div id="evTr">${(tr.length?tr:[{}]).map(evTrRow).join("")}</div>
+    <button class="btn small ghost" style="margin-top:8px" data-ev="addTr">+ Añadir otro tramo</button>
+    <div class="grid2"><div><label>O horas a mano</label><input type="number" step="0.25" min="0" inputmode="decimal" id="evH" value="${esc(tr.length?"":(d.h??""))}" placeholder="sin horario"></div>
+      <div><label>Tarifa (€/h)</label><input type="number" step="0.01" min="0" inputmode="decimal" id="evTf" value="${esc(evTarifa(d))}"></div></div>
+    <div class="note" style="margin-top:4px">Las horas a mano solo cuentan si no pones horario.</div>
+    <label>Lugar o cliente (opcional)</label><input type="text" id="evL" value="${esc(d.l||"")}">
+    <label>Tareas realizadas</label><textarea id="evT" class="evtareas" rows="6" placeholder="Qué has hecho este día">${esc(d.tareas||"")}</textarea>
+    <div class="btns" style="margin-top:14px"><button class="btn" data-ev="daySave" data-d="${esc(date)}" data-nuevo="${nuevo?1:""}">Guardar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>
+    ${EV.dias[date]&&!nuevo?`<button class="btn danger" style="margin-top:10px" data-ev="dayDel" data-d="${esc(date)}">Borrar este día</button>`:""}`;
+  document.getElementById("sheetbg").classList.add("on");
+}
+function evGuardarDia(b){
+  const nuevo=!!b.dataset.nuevo, date=nuevo?(document.getElementById("evF").value||""):b.dataset.d;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ setStatus("Elige la fecha",true); return; }
+  if(nuevo && EV.dias[date]){ setStatus("Ese día ya está anotado: ábrelo desde la lista para cambiarlo",true); return; }
+  const es=[...document.querySelectorAll("#evTr .evE")], ss=[...document.querySelectorAll("#evTr .evS")];
+  const tr=es.map((x,i)=>({e:x.value, s:ss[i].value})).filter(t=>t.e).map(t=>t.s?t:{e:t.e});
+  const H=document.getElementById("evH").value, Tf=document.getElementById("evTf").value, L=document.getElementById("evL").value.trim(), T=document.getElementById("evT").value.replace(/\s+$/,"");
+  const o={tf: Tf===""?(Number(EV.perfil.tarifa)||0):Number(Tf)};
+  if(tr.length) o.tr=tr; else if(H!=="") o.h=Number(H)||0;
+  if(L) o.l=L; if(T.trim()) o.tareas=T;
+  if(!o.tr && o.h===undefined && !o.l && !o.tareas) delete EV.dias[date]; else EV.dias[date]=o;
+  evSave();
+  if(nuevo){ evCur={y:+date.slice(0,4), m:+date.slice(5,7)}; }
+  closeSheet();
+}
+/* ---- Informe ---- */
+const EVINF_CSS=`.evinf{font:11px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff;padding:20px 22px;width:100%;box-sizing:border-box}
+.evinf h1{font-size:18px;margin:0}.evinf .sub{color:#555;margin:2px 0 12px}
+.evinf .cab{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.evinf .cab>div{border:1px solid #c9c9c9;border-radius:6px;padding:8px 10px}
+.evinf h2{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:#555;margin:0 0 4px;font-weight:700}
+.evinf .l{display:flex;gap:6px;padding:2px 0}.evinf .l span{color:#666;width:64px;flex:none}.evinf .l b{font-weight:600;flex:1;border-bottom:1px dotted #aaa;min-height:15px}
+.evinf .conc{margin:0 0 10px}
+.evinf .th,.evinf .fila{display:grid;grid-template-columns:112px 1fr 52px 70px 78px;gap:8px;align-items:baseline}
+.evinf.sinimp .th,.evinf.sinimp .fila{grid-template-columns:112px 1fr 60px}
+.evinf .th{font-weight:700;color:#555;border-bottom:1.5px solid #111;padding:4px 2px;font-size:10px}
+.evinf .dia{border-bottom:1px solid #ddd;padding:6px 2px 8px;break-inside:avoid;page-break-inside:avoid}
+.evinf .fila .f{font-weight:600;text-transform:capitalize}
+.evinf .n{text-align:right;font-variant-numeric:tabular-nums}
+.evinf .caja{margin-top:5px;border:1px solid #b5b5b5;border-radius:4px;padding:5px 7px;min-height:58px;white-space:pre-wrap;word-wrap:break-word}
+.evinf .caja .cl{display:block;font-size:8.5px;color:#777;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;white-space:normal}
+.evinf .vacio{color:#888;font-style:italic;padding:8px 2px}
+.evinf .tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;break-inside:avoid}
+.evinf.sinimp .tot{grid-template-columns:repeat(2,1fr)}
+.evinf .tot div{border:1px solid #c9c9c9;border-radius:6px;padding:6px 8px}.evinf .tot span{display:block;color:#555;font-size:10px}.evinf .tot b{font-size:15px}
+.evinf .firmas{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;break-inside:avoid;page-break-inside:avoid}
+.evinf .firmas div{border:1px solid #b5b5b5;border-radius:6px;height:96px;padding:6px 8px;color:#555;font-size:10px;display:flex;flex-direction:column;justify-content:space-between}
+.evinf .pie{margin-top:10px;color:#777;font-size:9px}
+@media print{html,body{background:#fff!important}}`;
+function evInformeHTML(a,b){
+  if(b<a){ const x=a; a=b; b=x; }
+  const p=EV.perfil, imp=p.verImporte!==false, r=evRango(a,b), todos=!!(evInf&&evInf.todos);
+  let ks=r.ks;
+  if(todos){ ks=[]; const d=new Date(a+"T12:00:00"), end=new Date(b+"T12:00:00"); while(d<=end && ks.length<400){ ks.push(dkey(d)); d.setDate(d.getDate()+1); } }
+  const L=(k,v)=>`<div class="l"><span>${k}</span><b>${esc(v||"")}</b></div>`;
+  const tfs=[...new Set(r.ks.filter(k=>evHoras(EV.dias[k])>0).map(k=>evTarifa(EV.dias[k])))];
+  const dias=ks.map(k=>{ const d=EV.dias[k], h=evHoras(d);
+    return `<div class="dia pb"><div class="fila"><span class="f">${evFecha(k,{weekday:"short",day:"numeric",month:"short",year:"numeric"})}</span><span>${esc(d?evHorario(d):"")}${d&&d.l?` · ${esc(d.l)}`:""}</span><span class="n">${h?fmtH(h):""}</span>${imp?`<span class="n">${h?evEur(evTarifa(d))+"/h":""}</span><span class="n">${h?evEur(evImporte(d)):""}</span>`:""}</div>
+      <div class="caja"><span class="cl">Tareas realizadas</span>${esc((d&&d.tareas)||"")}</div></div>`; }).join("");
+  const rangoTxt = `Del ${evFecha(a,{day:"numeric",month:"long",year:"numeric"})} al ${evFecha(b,{day:"numeric",month:"long",year:"numeric"})}`;
+  return `<div class="evinf${imp?"":" sinimp"}">
+  <div class="pb"><h1>Parte de horas y trabajos realizados</h1><div class="sub">${rangoTxt}</div>
+  <div class="cab"><div><h2>Trabajador/a</h2>${L("Nombre",p.trabNombre)}${L("DNI / NIF",p.trabNif)}${L("Contacto",p.trabTel)}</div>
+    <div><h2>Empresa o cliente</h2>${L("Nombre",p.empNombre)}${L("CIF",p.empCif)}${L("Trabajo",p.concepto)}</div></div></div>
+  <div class="th pb"><span>Día</span><span>Horario · lugar</span><span class="n">Horas</span>${imp?`<span class="n">Tarifa</span><span class="n">Importe</span>`:""}</div>
+  ${dias||`<div class="vacio pb">No hay días anotados en estas fechas.</div>`}
+  <div class="tot pb"><div><span>Días trabajados</span><b>${r.n}</b></div><div><span>Total horas</span><b>${fmtH(r.h)}</b></div>${imp?`<div><span>Total importe${tfs.length===1?` (${evEur(tfs[0])}/h)`:""}</span><b>${evEur(r.imp)}</b></div>`:""}</div>
+  <div class="firmas pb"><div><span>Firma del trabajador/a</span><span>Fecha:</span></div><div><span>Conforme, empresa (firma y sello)</span><span>Fecha:</span></div></div>
+  <div class="pie pb">Horas = salida − entrada de cada tramo${imp?"; importe = horas × tarifa de cada día":""}. Documento generado el ${new Date().toLocaleDateString("es-ES")} con Mi control ${APP_VERSION}.</div></div>`;
+}
+function evNombrePDF(){ return `parte-horas-eventual-${evInf.a}_${evInf.b}.pdf`; }
+async function evDescargarPDF(){
+  setStatus("Generando PDF…");
+  try{ await cargarPDFlib(); }catch(e){ setStatus("Para generar el PDF hace falta conexión a internet. Prueba con Imprimir / PDF.",true); return; }
+  const cont=document.createElement("div");
+  cont.style.cssText="position:fixed;left:0;top:0;z-index:1;width:760px;background:#fff";
+  cont.innerHTML=`<div style="width:760px;background:#fff"><style>${EVINF_CSS}</style>${evInformeHTML(evInf.a,evInf.b)}</div>`;
+  document.body.appendChild(cont);
+  try{
+    const el=cont.firstElementChild, base=el.getBoundingClientRect().top, W=el.offsetWidth, H=el.offsetHeight;
+    const pageH=Math.floor(W*272/190); // alto útil de una página A4 (190 × 272 mm) en píxeles del informe
+    const bl=[...el.querySelectorAll(".pb")].map(x=>{ const q=x.getBoundingClientRect(); return {t:q.top-base, b:q.bottom-base}; });
+    const pages=[]; let start=0;
+    while(start<H-1 && pages.length<200){ let end=start+pageH; if(end>=H){ pages.push([start,H]); break; }
+      const cruza=bl.find(k=>k.t<end && k.b>end && k.t>start+20); if(cruza) end=cruza.t; pages.push([start,end]); start=end; }
+    const canvas=await window.html2canvas(el,{scale:2,backgroundColor:"#ffffff",width:W,height:H,windowWidth:900,scrollX:0,scrollY:0,logging:false});
+    const sc=canvas.width/W, pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+    pages.forEach(([s,e],i)=>{ if(i) pdf.addPage();
+      const c=document.createElement("canvas"); c.width=canvas.width; c.height=Math.max(1,Math.round((e-s)*sc));
+      const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(canvas,0,Math.round(s*sc),canvas.width,c.height,0,0,canvas.width,c.height);
+      pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",10,10,190,(e-s)*190/W);
+      if(pages.length>1){ pdf.setFontSize(8); pdf.setTextColor(120); pdf.text(`Página ${i+1} de ${pages.length}`,200,290,{align:"right"}); } });
+    pdf.save(evNombrePDF());
+    setStatus("PDF descargado");
+  }catch(e){ setStatus("No se pudo generar el PDF. Prueba con Imprimir / PDF.",true); }
+  finally{ cont.remove(); }
+}
+/* ---- Eventos del trabajo eventual (no pasan al trabajo principal) ---- */
+document.addEventListener("click", ev=>{
+  const b=ev.target.closest("[data-job],[data-evtab],[data-ev],[data-evday],[data-act]"); if(!b) return;
+  const stop=()=>{ ev.stopImmediatePropagation(); ev.preventDefault(); };
+  if(b.dataset.job){ stop(); if(b.dataset.job!==trabajo) setTrabajo(b.dataset.job); return; }
+  if(trabajo!=="eventual") return;
+  if(b.dataset.evtab){ stop(); evTab=b.dataset.evtab; closeSheetSilencioso(); render(); window.scrollTo(0,0); return; }
+  if(b.dataset.evday){ stop(); evOpenDay(b.dataset.evday,false); return; }
+  const a=b.dataset.act;
+  if(a==="prev"||a==="next"||a==="hoy"){ stop();
+    if(a==="hoy") evCur={y:now0.getFullYear(), m:now0.getMonth()+1};
+    else { evCur.m+=a==="next"?1:-1; if(evCur.m>12){evCur.m=1;evCur.y++;} if(evCur.m<1){evCur.m=12;evCur.y--;} }
+    render(); return; }
+  const e2=b.dataset.ev; if(!e2) return; stop();
+  if((e2==="in"||e2==="out") && navigator.vibrate){ try{ navigator.vibrate(25); }catch(_){} }
+  if(e2==="in"){ const tk=todayKey(); if(evAbierto()) return; const d={...(EV.dias[tk]||{tf:Number(EV.perfil.tarifa)||0})}; d.tr=[...evTramos(d),{e:hhmm()}]; delete d.h; EV.dias[tk]=d; evSave(); render(); return; }
+  if(e2==="out"){ const k=evAbierto(); if(!k) return; const d={...EV.dias[k]}; d.tr=evTramos(d).map(t=>({...t})); d.tr[d.tr.length-1].s=hhmm(); EV.dias[k]=d; evSave(); render(); return; }
+  if(e2==="nuevo"){ const tk=todayKey(), [a0,b0]=evMesAB(evCur.y,evCur.m); evOpenDay(tk>=a0&&tk<=b0?tk:a0,true); return; }
+  if(e2==="addTr"){ document.getElementById("evTr").insertAdjacentHTML("beforeend",evTrRow({})); return; }
+  if(e2==="daySave"){ evGuardarDia(b); return; }
+  if(e2==="dayDel"){ delete EV.dias[b.dataset.d]; evSave(); closeSheet(); return; }
+  if(e2==="rMes"||e2==="rAnt"||e2==="rAnio"){ const n=new Date(); let y=n.getFullYear(), m=n.getMonth()+1;
+    if(e2==="rAnt"){ m--; if(m<1){m=12;y--;} }
+    if(e2==="rAnio") evInf={...evInf, a:`${y}-01-01`, b:`${y}-12-31`}; else { const [a1,b1]=evMesAB(y,m); evInf={...evInf,a:a1,b:b1}; }
+    render(); return; }
+  if(e2==="infPrint"){ document.getElementById("printArea").innerHTML=`<style>${EVINF_CSS}</style>${evInformeHTML(evInf.a,evInf.b)}`; try{ window.print(); }catch(_){ setStatus("Tu navegador no permite imprimir desde aquí: usa Descargar PDF",true); } return; }
+  if(e2==="infDown"){ evDescargarPDF(); return; }
+}, true);
+document.addEventListener("change", ev=>{
+  const el=ev.target; if(trabajo!=="eventual") return;
+  if(el.dataset.evp){ const k=el.dataset.evp; let v=el.type==="checkbox"?el.checked:el.value; if(k==="tarifa") v=v===""?0:Math.max(0,Number(v)||0); EV.perfil[k]=v; evSave(); render(); return; }
+  if(el.dataset.evinf){ const k=el.dataset.evinf; evInf={...evInf,[k]:el.type==="checkbox"?el.checked:el.value}; if(!evInf.a||!evInf.b){ const [a,b]=evMesAB(evCur.y,evCur.m); evInf.a=evInf.a||a; evInf.b=evInf.b||b; } render(); return; }
+  if(el.dataset.evhoy){ const k=el.dataset.evhoy, d={...(EV.dias[k]||{tf:Number(EV.perfil.tarifa)||0})}, T=el.value.replace(/\s+$/,"");
+    if(T.trim()) d.tareas=T; else delete d.tareas;
+    if(!evTramos(d).length && d.h===undefined && !d.l && !d.tareas) delete EV.dias[k]; else EV.dias[k]=d; evSave(); return; }
+});
 render();
 initStore();
 </script>
