@@ -168,6 +168,13 @@ details.fold[open] > .fold-body{animation:v32entra .3s cubic-bezier(.2,.8,.2,1) 
 .cal-mode button{padding:8px 4px}
 @media (prefers-color-scheme: dark){:root{--comp:#5b9cff;--comp-soft:#162a4a}}
 .c.today{outline:2px solid var(--accent);outline-offset:1px}
+/* v38: X en los días que ya han pasado. Es un fondo encima del color del día, así no tapa el número ni la marca que tenga. */
+.mgrid .c.past,.legend i.past{--x:rgba(95,80,70,.42);background-image:linear-gradient(45deg,transparent calc(50% - 1px),var(--x) calc(50% - .5px),var(--x) calc(50% + .5px),transparent calc(50% + 1px)),linear-gradient(-45deg,transparent calc(50% - 1px),var(--x) calc(50% - .5px),var(--x) calc(50% + .5px),transparent calc(50% + 1px))}
+@media (prefers-color-scheme: dark){.mgrid .c.past,.legend i.past{--x:rgba(255,255,255,.38)}}
+.mgrid .c.past:is(.nac,.aut,.loc,.vac,.lret,.fest,.comp,.evw){--x:rgba(255,255,255,.55)}
+/* Calendario de AM Cargo */
+body{box-sizing:border-box;min-height:100vh;min-height:100dvh} /* el color de fondo llega hasta abajo en pantallas cortas */
+.c.evw{background:var(--accent);color:#fff}.c.evs{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
 .c.sel{outline:3px dashed var(--ink);outline-offset:1px}
 .calhead{display:flex;justify-content:center;margin-bottom:10px}
 .seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
@@ -320,6 +327,7 @@ body.hs details.fold > summary::after{background-image:url("data:image/svg+xml,%
 <nav class="tabs" id="evtabs" style="display:none">
   <button data-evtab="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
   <button data-evtab="horas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horas</button>
+  <button data-evtab="calendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendario</button>
   <button data-evtab="informe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Informe</button>
   <button data-evtab="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Ajustes</button>
 </nav>
@@ -379,7 +387,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v36";
+const APP_VERSION = "v38";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -881,6 +889,7 @@ function calCells(y,m){
     else { cls+="lab"; }
     if(compDe(date) && !compDiaCompleto(date)){ cls+=" ch"; title=(title?title+" · ":"")+"Compensación de "+fmtH(compMin(date)/60); }
     if(date===tk) cls+=" today";
+    else if(date<tk){ cls+=" past"; title=(title?title+" · ":"")+"Día pasado"; } // v38: tachado con una X
     if(calRangeIni===date) cls+=" sel";
     cells+=`<div class="${cls}" data-cal="${date}" title="${esc(title)}">${d}</div>`;
   }
@@ -920,7 +929,7 @@ function vCalendario(){
     <div class="calhint"><span>${hint}</span>${calMode==="vac"?`<button class="btn small ${calRangeOn?"":"ghost"}" data-act="calRange">${calRangeOn?"Cancelar rango":"Rango"}</button>`:""}</div>
   </div>`;
 
-  const leyenda = `<div class="legend"><span><i style="background:var(--f-nac)"></i>Nacional</span><span><i style="background:var(--f-aut)"></i>Aragón</span><span><i style="background:var(--f-loc)"></i>Local Zaragoza</span><span><i style="background:var(--f-fest)"></i>Festivo marcado por ti</span><span><i style="background:var(--ok)"></i>Vacaciones</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>Planificadas</span><span><i style="background:var(--f-lret)"></i>Libre retribuido</span><span><i style="background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)"></i>Teletrabajo</span><span><i style="background:var(--bad-soft);box-shadow:inset 0 0 0 1px var(--bad)"></i>Permiso / baja</span><span><i style="background:var(--comp)"></i>Compensación día</span><span><i style="background:var(--bg);box-shadow:inset 0 -3px 0 var(--comp)"></i>Compensación horas</span></div>
+  const leyenda = `<div class="legend"><span><i style="background:var(--f-nac)"></i>Nacional</span><span><i style="background:var(--f-aut)"></i>Aragón</span><span><i style="background:var(--f-loc)"></i>Local Zaragoza</span><span><i style="background:var(--f-fest)"></i>Festivo marcado por ti</span><span><i style="background:var(--ok)"></i>Vacaciones</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>Planificadas</span><span><i style="background:var(--f-lret)"></i>Libre retribuido</span><span><i style="background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)"></i>Teletrabajo</span><span><i style="background:var(--bad-soft);box-shadow:inset 0 0 0 1px var(--bad)"></i>Permiso / baja</span><span><i style="background:var(--comp)"></i>Compensación día</span><span><i style="background:var(--bg);box-shadow:inset 0 -3px 0 var(--comp)"></i>Compensación horas</span><span><i class="past"></i>Día pasado</span></div>
     ${y===2027?`<div class="note">Los festivos locales de 2027 (San Valero y Cincomarzada, con punto blanco) son provisionales hasta su publicación en el BOA.</div>`:""}
     ${!HOL[y+"-01-01"]?`<div class="alert warn" style="margin-top:8px">No hay festivos oficiales cargados para ${y}. Márcalos con el modo "Editar día" → Festivo.</div>`:""}`;
 
@@ -1672,7 +1681,7 @@ function calRango(a,b){
 let swX=null, swY=null;
 document.addEventListener("touchstart", ev=>{ if(!ev.target.closest(".swipecal")){ swX=null; return; } const t=ev.touches[0]; swX=t.clientX; swY=t.clientY; }, {passive:true});
 document.addEventListener("touchend", ev=>{ if(swX===null) return; const t=ev.changedTouches[0], dx=t.clientX-swX, dy=t.clientY-swY; swX=null;
-  if(Math.abs(dx)>60 && Math.abs(dy)<40){ swipeHecho=Date.now(); if(dx<0){ cur.m++; if(cur.m>12){cur.m=1;cur.y++;} } else { cur.m--; if(cur.m<1){cur.m=12;cur.y--;} } render(); } }, {passive:true});
+  if(Math.abs(dx)>60 && Math.abs(dy)<40){ swipeHecho=Date.now(); if(trabajo==="eventual") evMueveMes(dx<0?1:-1); else if(dx<0){ cur.m++; if(cur.m>12){cur.m=1;cur.y++;} } else { cur.m--; if(cur.m<1){cur.m=12;cur.y--;} } render(); } }, {passive:true});
 let swipeHecho=0;
 function calTap(date){
   if(Date.now()-swipeHecho<400) return; // evita marcar un día al terminar de deslizar
@@ -1820,6 +1829,10 @@ document.addEventListener("change", ev=>{
 
 setInterval(()=>{ const c=document.getElementById("clock"); if(c) c.textContent=hhmm(); heroProgUpd(); if(!isTyping()) renderMini(); if(autoClose() && !document.querySelector(".sheet-bg.on") && !isTyping()) render(); },15000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && autoClose()) render(); });
+// v38: si la app sigue abierta al cambiar de día, repinta el calendario para tachar el día que acaba de pasar.
+let diaPintado=todayKey();
+function cambioDeDia(){ if(document.hidden || todayKey()===diaPintado || document.querySelector(".sheet-bg.on") || isTyping()) return; diaPintado=todayKey(); if((trabajo==="eventual"?evTab:tab)==="calendario") render(); }
+setInterval(cambioDeDia,15000); document.addEventListener("visibilitychange",cambioDeDia);
 /* ============================ BOLSA DE HORAS (v36) ============================
    Horas de más que se acumulan y se gastan con días u horas de compensación.
    Todo se guarda aparte, en "micontrol-bolsa-v1". No escribe en los datos del trabajo principal
@@ -2021,11 +2034,11 @@ function renderEv(){
   document.body.classList.toggle("oculto",oculto);
   const eye=document.getElementById("eyeBtn"); if(eye){ eye.innerHTML = oculto?EYE_OFF:EYE_ON; eye.setAttribute("aria-label", oculto?"Mostrar importes":"Ocultar importes"); }
   document.getElementById("monthlabel").textContent = new Date(evCur.y,evCur.m-1,1).toLocaleDateString("es-ES",{month:"short",year:"numeric"}).replace(".","");
-  document.getElementById("monthnav").style.visibility = (evTab==="inicio"||evTab==="horas")?"visible":"hidden";
+  document.getElementById("monthnav").style.visibility = (evTab==="inicio"||evTab==="horas"||(evTab==="calendario"&&evCalVista==="mes"))?"visible":"hidden";
   document.querySelectorAll("#evtabs button").forEach(b=>b.classList.toggle("on",b.dataset.evtab===evTab));
   const mi=document.getElementById("mini"); if(mi) mi.innerHTML="";
   const v=document.getElementById("view");
-  v.innerHTML=({inicio:evVInicio,horas:evVHoras,informe:evVInforme,ajustes:evVAjustes})[evTab]();
+  v.innerHTML=({inicio:evVInicio,horas:evVHoras,calendario:evVCalendario,informe:evVInforme,ajustes:evVAjustes})[evTab]();
   { const vk="ev|"+evTab+"|"+evCur.y+"-"+evCur.m; if(vk!==lastViewKey){ lastViewKey=vk; v.classList.remove("anim"); void v.offsetWidth; v.classList.add("anim"); } }
 }
 function evKpis(){
@@ -2065,6 +2078,35 @@ function evVHoras(){
   return `${evKpis()}
   <button class="btn" style="margin:12px 0" data-ev="nuevo">+ Añadir día</button>
   <div class="card">${rows?`<div class="days">${rows}</div>`:`<div class="note" style="margin:0">Este mes aún no hay días anotados. Ficha en Inicio o pulsa “Añadir día”.</div>`}</div>`;
+}
+/* ---- Calendario (v38) ---- Mismo aspecto que el de HOMESERVE. Marca los días trabajados y tacha los pasados; tocar un día lo abre para anotarlo o cambiarlo. */
+let evCalVista="mes";
+function evMueveMes(n){ const t=new Date(evCur.y,evCur.m-1+n,1); evCur={y:t.getFullYear(), m:t.getMonth()+1}; }
+function evCalCells(y,m){
+  const tk=todayKey(), off=(new Date(y,m-1,1).getDay()+6)%7, nd=daysIn(y,m), [a,b]=evMesAB(y,m), r=evRango(a,b);
+  let cells=["L","M","X","J","V","S","D"].map(w=>`<div class="wd">${w}</div>`).join("")+"<div></div>".repeat(off);
+  for(let i=1;i<=nd;i++){
+    const k=`${y}-${pad(m)}-${pad(i)}`, d=EV.dias[k], h=evHoras(d), finde=[0,6].includes(new Date(y,m-1,i).getDay());
+    let cls="c "+(h>0?"evw":d?"evs":finde?"we":"lab"), title=h>0?"Trabajado · "+fmtH(h):d?"Anotado, sin horas":"";
+    if(k===tk) cls+=" today";
+    else if(k<tk){ cls+=" past"; title=(title?title+" · ":"")+"Día pasado"; }
+    cells+=`<div class="${cls}" data-evday="${k}" title="${title}">${i}</div>`;
+  }
+  return {cells, resumen:r.n?`${r.n} ${r.n===1?"día":"días"} · ${fmtH(r.h)}`:""};
+}
+function evVCalendario(){
+  const {y,m}=evCur, anio=evCalVista==="anio", mes=k=>new Date(y,k-1,1).toLocaleDateString("es-ES",{month:"long"});
+  const leyenda=`<div class="legend"><span><i style="background:var(--accent)"></i>Día trabajado</span><span><i style="background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)"></i>Anotado, sin horas</span><span><i class="past"></i>Día pasado</span></div>`;
+  const sel=`<div class="calhead"><div class="seg"><button data-evcal="mes" class="${anio?"":"on"}">Mes</button><button data-evcal="anio" class="${anio?"on":""}">Año</button></div></div>`;
+  if(anio) return `${sel}<div class="yearnav"><button class="btn small ghost" data-act="yprev">‹ ${y-1}</button><b>${y}</b><button class="btn small ghost" data-act="ynext">${y+1} ›</button></div>
+    <div class="card">${leyenda}</div>
+    <div class="months">${Array.from({length:12},(_,i)=>{ const c=evCalCells(y,i+1); return `<div class="card mon"><h3 data-evcalmes="${i+1}" title="Ver solo este mes"><span>${mes(i+1)} <span class="ir">›</span></span><small>${c.resumen}</small></h3><div class="mgrid">${c.cells}</div></div>`; }).join("")}</div>`;
+  const c=evCalCells(y,m), n=mes(m);
+  return `${sel}<div class="card mon mes1">
+    <div class="mhead"><button class="navb" data-act="prev" aria-label="Mes anterior">‹</button><div class="mtit"><b>${n[0].toUpperCase()+n.slice(1)} ${y}</b><small>${c.resumen||"&nbsp;"}</small></div><button class="navb" data-act="next" aria-label="Mes siguiente">›</button></div>
+    <div class="mgrid swipecal">${c.cells}</div>
+    ${leyenda}
+    <div class="note" style="text-align:center">Toca un día para anotarlo o cambiarlo. Desliza a los lados para cambiar de mes.</div></div>`;
 }
 function evVInforme(){
   if(!evInf){ const [a,b]=evMesAB(evCur.y,evCur.m); evInf={a,b,todos:false}; }
@@ -2209,17 +2251,20 @@ async function evDescargarPDF(){
 }
 /* ---- Eventos del trabajo eventual (no pasan al trabajo principal) ---- */
 document.addEventListener("click", ev=>{
-  const b=ev.target.closest("[data-job],[data-evtab],[data-ev],[data-evday],[data-act]"); if(!b) return;
+  const b=ev.target.closest("[data-job],[data-evtab],[data-ev],[data-evday],[data-evcal],[data-evcalmes],[data-act]"); if(!b) return;
   const stop=()=>{ ev.stopImmediatePropagation(); ev.preventDefault(); };
   if(b.dataset.job){ stop(); if(b.dataset.job!==trabajo) setTrabajo(b.dataset.job); return; }
   if(trabajo!=="eventual") return;
   if(b.dataset.evtab){ stop(); evTab=b.dataset.evtab; closeSheetSilencioso(); render(); window.scrollTo(0,0); return; }
-  if(b.dataset.evday){ stop(); evOpenDay(b.dataset.evday,false); return; }
+  if(b.dataset.evcal){ stop(); evCalVista=b.dataset.evcal; render(); return; }
+  if(b.dataset.evcalmes){ stop(); evCalVista="mes"; evCur.m=+b.dataset.evcalmes; render(); window.scrollTo(0,0); return; }
+  if(b.dataset.evday){ stop(); if(Date.now()-swipeHecho<400) return; evOpenDay(b.dataset.evday,false); return; }
   const a=b.dataset.act;
   if(a==="prev"||a==="next"||a==="hoy"){ stop();
     if(a==="hoy") evCur={y:now0.getFullYear(), m:now0.getMonth()+1};
     else { evCur.m+=a==="next"?1:-1; if(evCur.m>12){evCur.m=1;evCur.y++;} if(evCur.m<1){evCur.m=12;evCur.y--;} }
     render(); return; }
+  if(a==="yprev"||a==="ynext"){ stop(); evCur.y+=a==="ynext"?1:-1; render(); return; }
   const e2=b.dataset.ev; if(!e2) return; stop();
   if((e2==="in"||e2==="out") && navigator.vibrate){ try{ navigator.vibrate(25); }catch(_){} }
   if(e2==="in"){ const tk=todayKey(); if(evAbierto()) return; const d={...(EV.dias[tk]||{tf:Number(EV.perfil.tarifa)||0})}; d.tr=[...evTramos(d),{e:hhmm()}]; delete d.h; EV.dias[tk]=d; evSave(); render(); return; }
