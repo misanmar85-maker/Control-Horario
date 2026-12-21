@@ -913,7 +913,7 @@ function vCalendario(){
     ? (calRangeOn ? (calRangeIni?`Inicio: <b>${fD(calRangeIni)}</b>. Ahora toca el último día${porAnio?"":" (puedes cambiar de mes)"}.`:"Rango: toca el primer día.")
                   : "Toca un día laborable para marcar o quitar vacaciones.")
     : calMode==="tele" ? `Toca un día laborable para marcar o quitar teletrabajo (${teleN()} por semana).`
-    : calMode==="comp" ? `Toca un día laborable para gastar horas de la bolsa (${sgnMin(bolsaCalc().saldo)}): día completo u horas.`
+    : calMode==="comp" ? `Tienes <b>${fmtH(Math.max(0,bolsaCalc().saldo)/60)}</b> en la bolsa. Toca un día laborable para gastarlas: día completo u horas.`
     : "Toca un día para registrar horas o cambiar su tipo.";
   const modeBar = `<div class="calbar">
     <div class="cal-mode"><button data-calmode="vac" class="${calMode==="vac"?"on":""}">Vacaciones</button><button data-calmode="tele" class="${calMode==="tele"?"on":""}">Teletrabajo</button><button data-calmode="comp" class="${calMode==="comp"?"on":""}">Compensar</button><button data-calmode="edit" class="${calMode==="edit"?"on":""}">Editar día</button></div>
@@ -1854,7 +1854,7 @@ function bolsaCalc(){
   B.ajustes.forEach((a,i)=>ev.push({d:a.d, tipo:"aj", min:Math.round(Number(a.min)||0), n:a.n||"", i}));
   const ord={aj:0,gen:1,falta:2,comp:3}; ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:ord[a.tipo]-ord[b.tipo]);
   // Lotes con su fecha: lo que se gasta sale primero de lo más antiguo (por si se usa la caducidad)
-  let lotes=[], deuda=0, caducado=0; const meses={};
+  let lotes=[], deuda=0, caducado=0, maxDeuda=0; const meses={};
   const mes=k=>{ const m=k.slice(0,7); return meses[m]||(meses[m]={gen:0,gas:0,cad:0,aj:0,fin:0}); };
   const caducar=hasta=>{ if(!B.caducaMeses) return; lotes=lotes.filter(l=>{ const f=sumaMeses(l.d,B.caducaMeses); if(f<=hasta){ caducado+=l.min; mes(f).cad+=l.min; return false; } return true; }); };
   const saldoAct=()=>lotes.reduce((a,l)=>a+l.min,0)-deuda;
@@ -1864,15 +1864,20 @@ function bolsaCalc(){
   for(const x of ev){
     cierraMeses(x.d); caducar(x.d);
     if(x.min>0){ let m=x.min; const pagar=Math.min(deuda,m); deuda-=pagar; m-=pagar; if(m>0) lotes.push({d:x.d,min:m}); }
-    else { let m=-x.min; while(m>0 && lotes.length){ const u=Math.min(m,lotes[0].min); lotes[0].min-=u; m-=u; if(!lotes[0].min) lotes.shift(); } deuda+=m; }
+    else { let m=-x.min; while(m>0 && lotes.length){ const u=Math.min(m,lotes[0].min); lotes[0].min-=u; m-=u; if(!lotes[0].min) lotes.shift(); } deuda+=m; if(deuda>maxDeuda) maxDeuda=deuda; }
     const mm=mes(x.d); if(x.tipo==="gen") mm.gen+=x.min; else if(x.tipo==="aj") mm.aj+=x.min; else mm.gas+=-x.min;
   }
   const fin=[tk, ...ev.map(x=>x.d)].sort().pop(); cierraMeses(fin); caducar(tk); mes(fin).fin=saldoAct();
   const saldo=saldoAct(), plan=ev.filter(x=>x.tipo==="comp"&&x.fut).reduce((a,x)=>a-x.min,0);
   const gen=ev.filter(x=>x.tipo==="gen").reduce((a,x)=>a+x.min,0), gas=ev.filter(x=>x.tipo==="comp"||x.tipo==="falta").reduce((a,x)=>a-x.min,0), aj=ev.filter(x=>x.tipo==="aj").reduce((a,x)=>a+x.min,0);
   const prox = B.caducaMeses && lotes.length ? {d:sumaMeses(lotes[0].d,B.caducaMeses), min:lotes[0].min} : null;
-  return {saldo, plan, gen, gas, aj, caducado, meses, ev, prox};
+  return {saldo, plan, gen, gas, aj, caducado, meses, ev, prox, maxDeuda};
 }
+// v36: nunca se puede gastar más de lo generado. Prueba un cambio sin guardarlo y dice si dejaría la bolsa en negativo en algún momento.
+function bolsaPrueba(cambio){ const prev=BOLSA; BOLSA={...BOLSA, comp:{...BOLSA.comp}, ajustes:[...BOLSA.ajustes]}; cambio(BOLSA); const r=bolsaCalc(); BOLSA=prev; return r; }
+function bolsaDisponible(date){ // lo máximo que se puede compensar ese día sin dejar la bolsa en negativo en ningún momento
+  const base=bolsaPrueba(b=>{ delete b.comp[date]; }); if(base.maxDeuda>0) return 0;
+  let lo=0, hi=Math.max(0,base.saldo); while(lo<hi){ const mid=Math.ceil((lo+hi)/2); if(bolsaPrueba(b=>{ b.comp[date]={tipo:"horas",min:mid}; }).maxDeuda>0) hi=mid-1; else lo=mid; } return lo; }
 function bolsaMes(y,m){ const r=bolsaCalc(), k=ymKey(y,m); return {r, mm:r.meses[k]||null}; }
 function bolsaCardHTML(compacta){
   const r=bolsaCalc(), cls=saldoCls(r.saldo/60), fI=new Date(BOLSA.inicio+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"});
@@ -1891,7 +1896,7 @@ function bolsaCardHTML(compacta){
       <div><div class="l note" style="margin:0">Saldo</div><div style="font-size:20px;font-weight:800" class="${cls}">${sgnMin(r.saldo)}</div></div>
     </div>
     <div class="note">${diasTxt(r.saldo)} de jornada media (${fmtH(jornadaMediaMin()/60)}). Cuenta cada minuto de más desde el <b>${fI}</b>${BOLSA.factor!==1?`, cada hora extra vale ${num(BOLSA.factor,2)} h`:""}${r.aj?`, con ${sgnMin(r.aj)} de ajustes a mano`:""}${r.plan?`. Ya descuenta ${fmtH(r.plan/60)} de compensaciones planificadas`:""}${r.caducado?`. Han caducado ${fmtH(r.caducado/60)}`:""}${r.prox?`. Las más antiguas (${fmtH(r.prox.min/60)}) caducan el ${fC(r.prox.d)}`:""}.</div>
-    ${r.saldo<0?`<div class="alert warn" style="margin-top:8px">Has compensado más horas de las que tienes en la bolsa.</div>`:""}
+    ${r.maxDeuda>0?`<div class="alert warn" style="margin-top:8px">Hay compensaciones que superan las horas generadas hasta su fecha (faltan ${fmtH(r.maxDeuda/60)}). Puede pasar si cambias la fecha de inicio, la caducidad o borras fichajes. Revisa los días de compensación.</div>`:""}
     <div class="vgrupo">Historial por mes</div>${hist}
     <div class="vgrupo">Días de compensación</div>
     ${comps.length?comps.map(k=>`<div class="row link" data-irmes="${k.slice(0,7)}"><span>${fC(k)}${k>todayKey()?` <span class="tag">planificado</span>`:""}</span><span>${compDiaCompleto(k)?"día completo · ":""}−${fmtH(compMin(k)/60)} <span class="ir">›</span></span></div>`).join(""):`<div class="note" style="margin:0 0 6px">Ninguno. Márcalos en <b>Calendario</b> → <b>Compensar</b>.</div>`}
@@ -1924,15 +1929,18 @@ function parseHoras(t){ t=String(t||"").trim().replace(",","."); if(!t) return n
   return neg?-m:m; }
 function openComp(date){
   const c=compDe(date)||{}, td=teorDia(date), r=bolsaCalc(), dt=new Date(date+"T12:00:00"), e=dayEntry(date);
-  const minAct=compMin(date), tipo=c.tipo||(e&&(e.e||e.s)?"horas":"dia"), hh=c.tipo==="horas"?Math.floor((c.min||0)/60):"", mm=c.tipo==="horas"?((c.min||0)%60):"";
+  const disp=bolsaDisponible(date), diaOk=Math.round(td*60)<=disp;
+  const minAct=compMin(date), tipo=c.tipo||(e&&(e.e||e.s)||!diaOk?"horas":"dia"), hh=c.tipo==="horas"?Math.floor((c.min||0)/60):"", mm=c.tipo==="horas"?((c.min||0)%60):"";
   const sh=document.getElementById("sheet");
   sh.innerHTML=`<h3>Compensación · ${dt.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}</h3>
-    <div class="note" style="margin:0">En la bolsa: <b class="${saldoCls(r.saldo/60)}">${sgnMin(r.saldo)}</b>${minAct?` (ya descuenta ${fmtH(minAct/60)} de este día)`:""}. Jornada de este día: ${fmtH(td)}.</div>
+    <div class="note" style="margin:0">Puedes compensar hasta <b>${fmtH(disp/60)}</b> este día${minAct?` (incluye las ${fmtH(minAct/60)} que ya tenía)`:""}. Jornada de este día: ${fmtH(td)}.</div>
+    ${!diaOk?`<div class="alert warn" style="margin-top:8px">No tienes horas suficientes para el día completo (${fmtH(td)}). Solo se puede gastar lo que ya has generado${date>todayKey()?" hasta hoy":" hasta ese día"}.</div>`:""}
     <label>¿Qué compensas?</label>
-    <div class="typepick" id="bcTp"><button data-act="bcTipo" data-v="dia" class="${tipo==="dia"?"on":""}">Día completo · ${fmtH(td)}</button><button data-act="bcTipo" data-v="horas" class="${tipo==="horas"?"on":""}">Horas</button></div>
-    <div id="bcHrs" style="display:${tipo==="horas"?"block":"none"}"><div class="grid2"><div><label>Horas</label><input type="number" min="0" max="24" inputmode="numeric" id="bcH" value="${esc(hh)}" placeholder="2"></div><div><label>Minutos</label><input type="number" min="0" max="59" step="5" inputmode="numeric" id="bcM" value="${esc(mm)}" placeholder="0"></div></div>
+    <div class="typepick" id="bcTp"><button data-act="bcTipo" data-v="dia" class="${tipo==="dia"?"on":""}" ${diaOk?"":"disabled style='opacity:.45'"}>Día completo · ${fmtH(td)}</button><button data-act="bcTipo" data-v="horas" class="${tipo==="horas"?"on":""}">Horas</button></div>
+    <div id="bcHrs" style="display:${tipo==="horas"?"block":"none"}"><div class="grid2"><div><label>Horas</label><input type="number" min="0" max="${Math.floor(disp/60)}" inputmode="numeric" id="bcH" value="${esc(hh)}" placeholder="2"></div><div><label>Minutos</label><input type="number" min="0" max="59" step="5" inputmode="numeric" id="bcM" value="${esc(mm)}" placeholder="0"></div></div>
       <div class="note">Por ejemplo, si sales 2 h antes. Ficha la entrada y la salida como siempre: las horas que faltan ese día las cubre la bolsa.</div></div>
     ${e&&(e.e||e.s)&&tipo==="dia"?`<div class="alert warn" style="margin-top:8px">Este día tiene fichajes. Si solo has salido antes, elige «Horas».</div>`:""}
+    <div id="bcAviso"></div>
     <div class="btns" style="margin-top:14px"><button class="btn" data-act="bcSave" data-d="${date}">Guardar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>
     ${compDe(date)?`<button class="btn danger" style="margin-top:10px" data-act="bcDel" data-d="${date}">Quitar compensación</button>`:""}`;
   sh.dataset.bc=tipo;
@@ -1941,6 +1949,7 @@ function openComp(date){
 function bolsaTap(date){
   const e=dayEntry(date), t=tipoOf(date,e), f=new Date(date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"});
   if(compDe(date)){ openComp(date); return; }
+  if(teorDia(date)>0 && !(e&&e.t&&!["trabajo","teletrabajo"].includes(e.t)) && !(!e&&(holiday(date)||libreAuto(date))) && bolsaDisponible(date)<=0){ calMsg("No tienes horas en la bolsa para compensar"+(date>todayKey()?"":" ese día"),true); return; }
   if(teorDia(date)<=0){ calMsg(holiday(date)?holiday(date).n+": festivo":"Día no laborable"); return; }
   if(!e && holiday(date)){ calMsg(holiday(date).n+": festivo ("+HOL_TIPO[holiday(date).t]+")"); return; }
   if(!e && libreAuto(date)){ calMsg(libreAuto(date)+": día libre retribuido"); return; }
@@ -1953,11 +1962,14 @@ document.addEventListener("click", ev=>{
   if(a==="bcSave"){ const d=b.dataset.d, tp=document.getElementById("sheet").dataset.bc; let o;
     if(tp==="dia") o={tipo:"dia"};
     else { const m=(Number(document.getElementById("bcH").value)||0)*60+(Number(document.getElementById("bcM").value)||0); if(m<=0){ setStatus("Indica cuántas horas compensas",true); return; } o={tipo:"horas",min:Math.round(m)}; }
+    { const prueba=bolsaPrueba(b=>{ b.comp[d]=o; }), disp=bolsaDisponible(d), quiere=o.tipo==="dia"?Math.round(teorDia(d)*60):o.min;
+      if(prueba.maxDeuda>0){ setStatus(`No hay horas suficientes: puedes compensar como mucho ${fmtH(disp/60)} este día`,true); const n=document.getElementById("bcAviso"); if(n) n.innerHTML=`<div class="alert bad" style="margin-top:8px">No se puede: quieres compensar ${fmtH(quiere/60)} y solo tienes <b>${fmtH(disp/60)}</b> disponibles. No se pueden gastar más horas de las generadas.</div>`; return; } }
     calUndo={bolsa:{d, c:compDe(d)}}; BOLSA.comp={...BOLSA.comp,[d]:o}; bolsaSave(); closeSheet(); const r=bolsaCalc();
     calMsg(`Compensado ${fmtH(compMin(d)/60)} el ${new Date(d+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"})} · bolsa ${sgnMin(r.saldo)}`, r.saldo<0, true); return; }
   if(a==="bcDel"){ const d=b.dataset.d; calUndo={bolsa:{d, c:compDe(d)}}; const c={...BOLSA.comp}; delete c[d]; BOLSA.comp=c; bolsaSave(); closeSheet(); calMsg("Compensación quitada · bolsa "+sgnMin(bolsaCalc().saldo),false,true); return; }
   if(a==="bAjAdd"){ const d=document.getElementById("bAjD").value, m=parseHoras(document.getElementById("bAjH").value), n=document.getElementById("bAjN").value.trim();
     if(!d){ setStatus("Elige la fecha del ajuste",true); return; } if(!m){ setStatus("Escribe las horas, por ejemplo 2:30 o -1",true); return; }
+    if(m<0 && bolsaPrueba(b=>{ b.ajustes.push({d,min:m}); }).maxDeuda>0){ setStatus("Ese ajuste dejaría la bolsa en negativo: no se pueden gastar más horas de las generadas",true); return; }
     BOLSA.ajustes=[...BOLSA.ajustes,{d,min:m,...(n?{n}:{})}]; bolsaSave(); render(); return; }
   if(a==="bAjDel"){ const i=+b.dataset.i; BOLSA.ajustes=BOLSA.ajustes.filter((_,j)=>j!==i); bolsaSave(); render(); return; }
   if(a==="irBolsa"){ tab="vacaciones"; render(); setTimeout(()=>{ const el=document.getElementById("bolsa"); if(el) window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-document.querySelector("header").offsetHeight-8); },30); return; }
