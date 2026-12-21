@@ -159,6 +159,14 @@ details.fold[open] > .fold-body{animation:v32entra .3s cubic-bezier(.2,.8,.2,1) 
 .c.vac{background:var(--ok);color:#fff}.c.tele{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}.c.lret{background:var(--f-lret);color:#fff}
 .c.fest{background:var(--f-fest);color:#fff}.c.perm{background:var(--bad-soft);color:var(--bad)}
 .c.vac.fut{background:transparent;color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+/* v36: bolsa de horas */
+:root{--comp:#1f6fe0;--comp-soft:#e1ecfd}
+.c.comp{background:var(--comp);color:#fff}
+.c.ch::before{content:"";position:absolute;left:18%;right:18%;bottom:3px;height:3px;border-radius:3px;background:var(--comp)}
+.tag.comp{background:var(--comp-soft);color:var(--comp)}
+.btab{width:100%;border-collapse:collapse;font-size:13px;margin:2px 0 6px}.btab th{font-size:11px;color:var(--muted);font-weight:600;text-align:left;padding:4px 2px;border-bottom:1px solid var(--line)}.btab td{padding:6px 2px;border-bottom:1px solid var(--line)}.btab .n{text-align:right;font-variant-numeric:tabular-nums}
+.cal-mode button{padding:8px 4px}
+@media (prefers-color-scheme: dark){:root{--comp:#5b9cff;--comp-soft:#162a4a}}
 .c.today{outline:2px solid var(--accent);outline-offset:1px}
 .c.sel{outline:3px dashed var(--ink);outline-offset:1px}
 .calhead{display:flex;justify-content:center;margin-bottom:10px}
@@ -371,7 +379,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v35";
+const APP_VERSION = "v36";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -523,7 +531,7 @@ function horasMes(y,m,hastaHoy){
     if(t==="vacaciones" && teorDia(date)>0) vac++;
     if(t==="festivo") fest++;
     if(w>0) diasTrab++;
-    if(td>0 && date<=tk && !(e&&(e.e||e.s))) sinReg++;
+    if(td>0 && date<=tk && !(e&&(e.e||e.s)) && !compDiaCompleto(date)) sinReg++; // v36: un día compensado no queda "sin registrar"
   }
   let teleW=0; const wc={}; for(let d=1; d<=daysIn(y,m); d++){ const date=`${y}-${pad(m)}-${pad(d)}`; teleW+=teleObjDia(date,wc); }
   const teleObj=Math.round(teleW);
@@ -796,6 +804,7 @@ function vInicio(){
     <div class="kpi"><div class="l">Vacaciones ${cur.y}</div><div class="v">${num(va.pend,va.pend%1?1:0)} d</div><div class="s">pendientes de ${num(va.derecho+va.anterior,(va.derecho+va.anterior)%1?1:0)}</div></div>
     <div class="kpi"><div class="l">Neto estimado</div><div class="v">${eur(n.neto)}</div><div class="s">${n.extraMes?"incluye paga extra":"bruto "+eur(n.bruto)}</div></div>
   </div>
+  ${bolsaCardHTML(true)}
   ${(()=>{ const r=resumenAnual(cur.y); return r.b>0?`<div class="card" style="margin-top:12px"><h2>Previsión anual ${cur.y}</h2>
     <div class="row"><span class="k">Bruto anual</span><span>${eur(r.b)}</span></div>
     <div class="row"><span class="k">Seguridad Social + IRPF</span>${eurR(r.ss+r.ir)}</div>
@@ -826,10 +835,10 @@ function vHoras(){
     const date=`${cur.y}-${pad(cur.m)}-${pad(d)}`, e=dayEntry(date), t=tipoOf(date,e), w=workedOf(e);
     const dt=new Date(date+"T12:00:00"); const off = teorDia(date)===0 && !e;
     if(date>tk && !e) { /* futuro sin datos: mostrar solo si laborable */ }
-    const info = e && e.e ? `${e.e}${e.s?"–"+e.s+(e.auto?" (auto)":""):" · en curso"}${e.p?` · pausa ${e.p}′`:""}${toMin(e.e)<toMin(S.perfil.flexDesde||"00:00")?" · ⚠ antes de "+S.perfil.flexDesde:""}${esPartida(date)&&e.s&&e.p!==undefined&&Number(e.p)<Number(S.perfil.pausaMin)?" · ⚠ comida < "+S.perfil.pausaMin+"′":""}` : (NEUTROS.includes(t)&&t!=="libre"?"":(off?"no laborable":(date<=tk?"sin registrar":"")));
+    const info = (!e && compDiaCompleto(date)) ? "" : e && e.e ? `${e.e}${e.s?"–"+e.s+(e.auto?" (auto)":""):" · en curso"}${e.p?` · pausa ${e.p}′`:""}${toMin(e.e)<toMin(S.perfil.flexDesde||"00:00")?" · ⚠ antes de "+S.perfil.flexDesde:""}${esPartida(date)&&e.s&&e.p!==undefined&&Number(e.p)<Number(S.perfil.pausaMin)?" · ⚠ comida < "+S.perfil.pausaMin+"′":""}` : (NEUTROS.includes(t)&&t!=="libre"?"":(off?"no laborable":(date<=tk?"sin registrar":"")));
     rows += `<div class="day ${date===tk?"today":""} ${off?"off":""}" data-day="${date}">
       <div class="d">${d}<small>${DOW[dt.getDay()]}</small></div>
-      <div class="info">${t!=="trabajo"&&t!=="libre"?`<span class="tag ${t}">${TIPOS.find(x=>x[0]===t)[1]}</span>`:""}${!e&&holiday(date)?esc(holiday(date).n)+" ":""}${!e&&t==="libre_ret"?esc(libreAuto(date))+" ":""}${esc(info)}${e&&e.n?` · ${esc(e.n)}`:""}</div>
+      <div class="info">${t!=="trabajo"&&t!=="libre"?`<span class="tag ${t}">${TIPOS.find(x=>x[0]===t)[1]}</span>`:""}${compDe(date)?`<span class="tag comp">Compensación ${compDiaCompleto(date)?"día":fmtH(compMin(date)/60)}</span>`:""}${!e&&holiday(date)?esc(holiday(date).n)+" ":""}${!e&&t==="libre_ret"?esc(libreAuto(date))+" ":""}${esc(info)}${e&&e.n?` · ${esc(e.n)}`:""}</div>
       <div class="h">${w?fmtH(w):""}${difDia(date,e,t)}</div></div>`;
   }
   return `<div class="kpis" style="margin-bottom:12px">
@@ -865,16 +874,19 @@ function calCells(y,m){
     else if(h && !(e&&e.t)){ cls+=h.t+(h.prov?" prov":""); title=h.n+" ("+HOL_TIPO[h.t]+(h.prov?", provisional":"")+")"; }
     else if(t==="festivo"){ cls+="fest"; title="Festivo (marcado por ti)"; }
     else if(t==="libre_ret"){ cls+="lret"; title=(e&&e.n)||libreAuto(date)||"Día libre retribuido"; }
+    else if(compDiaCompleto(date)){ cls+="comp"; title="Compensación por horas · día completo"; }
     else if(t==="teletrabajo"){ cls+="tele"; title="Teletrabajo"; }
     else if(t==="permiso"||t==="baja"){ cls+="perm"; title=TIPOS.find(x=>x[0]===t)[1]; }
     else if(!lab){ cls+="we"; }
     else { cls+="lab"; }
+    if(compDe(date) && !compDiaCompleto(date)){ cls+=" ch"; title=(title?title+" · ":"")+"Compensación de "+fmtH(compMin(date)/60); }
     if(date===tk) cls+=" today";
     if(calRangeIni===date) cls+=" sel";
     cells+=`<div class="${cls}" data-cal="${date}" title="${esc(title)}">${d}</div>`;
   }
   const hm=horasMes(y,m,false);
-  const resumen=[nvac?nvac+" vac.":"", teleN()>0?`tele ${hm.telePlan}/${hm.teleObj}`:""].filter(Boolean).join(" · ");
+  const ncomp=Object.keys(BOLSA.comp).filter(k=>k.startsWith(ymKey(y,m))&&compMin(k)>0).length;
+  const resumen=[nvac?nvac+" vac.":"", teleN()>0?`tele ${hm.telePlan}/${hm.teleObj}`:"", ncomp?ncomp+" comp.":""].filter(Boolean).join(" · ");
   return {cells, resumen};
 }
 // Periodos de vacaciones: días seguidos contando como "pegados" los fines de semana, festivos y libres de en medio.
@@ -901,13 +913,14 @@ function vCalendario(){
     ? (calRangeOn ? (calRangeIni?`Inicio: <b>${fD(calRangeIni)}</b>. Ahora toca el último día${porAnio?"":" (puedes cambiar de mes)"}.`:"Rango: toca el primer día.")
                   : "Toca un día laborable para marcar o quitar vacaciones.")
     : calMode==="tele" ? `Toca un día laborable para marcar o quitar teletrabajo (${teleN()} por semana).`
+    : calMode==="comp" ? `Tienes <b>${fmtH(Math.max(0,bolsaCalc().saldo)/60)}</b> en la bolsa. Toca un día laborable para gastarlas: día completo u horas.`
     : "Toca un día para registrar horas o cambiar su tipo.";
   const modeBar = `<div class="calbar">
-    <div class="cal-mode"><button data-calmode="vac" class="${calMode==="vac"?"on":""}">Vacaciones</button><button data-calmode="tele" class="${calMode==="tele"?"on":""}">Teletrabajo</button><button data-calmode="edit" class="${calMode==="edit"?"on":""}">Editar día</button></div>
+    <div class="cal-mode"><button data-calmode="vac" class="${calMode==="vac"?"on":""}">Vacaciones</button><button data-calmode="tele" class="${calMode==="tele"?"on":""}">Teletrabajo</button><button data-calmode="comp" class="${calMode==="comp"?"on":""}">Compensar</button><button data-calmode="edit" class="${calMode==="edit"?"on":""}">Editar día</button></div>
     <div class="calhint"><span>${hint}</span>${calMode==="vac"?`<button class="btn small ${calRangeOn?"":"ghost"}" data-act="calRange">${calRangeOn?"Cancelar rango":"Rango"}</button>`:""}</div>
   </div>`;
 
-  const leyenda = `<div class="legend"><span><i style="background:var(--f-nac)"></i>Nacional</span><span><i style="background:var(--f-aut)"></i>Aragón</span><span><i style="background:var(--f-loc)"></i>Local Zaragoza</span><span><i style="background:var(--f-fest)"></i>Festivo marcado por ti</span><span><i style="background:var(--ok)"></i>Vacaciones</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>Planificadas</span><span><i style="background:var(--f-lret)"></i>Libre retribuido</span><span><i style="background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)"></i>Teletrabajo</span><span><i style="background:var(--bad-soft);box-shadow:inset 0 0 0 1px var(--bad)"></i>Permiso / baja</span></div>
+  const leyenda = `<div class="legend"><span><i style="background:var(--f-nac)"></i>Nacional</span><span><i style="background:var(--f-aut)"></i>Aragón</span><span><i style="background:var(--f-loc)"></i>Local Zaragoza</span><span><i style="background:var(--f-fest)"></i>Festivo marcado por ti</span><span><i style="background:var(--ok)"></i>Vacaciones</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>Planificadas</span><span><i style="background:var(--f-lret)"></i>Libre retribuido</span><span><i style="background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)"></i>Teletrabajo</span><span><i style="background:var(--bad-soft);box-shadow:inset 0 0 0 1px var(--bad)"></i>Permiso / baja</span><span><i style="background:var(--comp)"></i>Compensación día</span><span><i style="background:var(--bg);box-shadow:inset 0 -3px 0 var(--comp)"></i>Compensación horas</span></div>
     ${y===2027?`<div class="note">Los festivos locales de 2027 (San Valero y Cincomarzada, con punto blanco) son provisionales hasta su publicación en el BOA.</div>`:""}
     ${!HOL[y+"-01-01"]?`<div class="alert warn" style="margin-top:8px">No hay festivos oficiales cargados para ${y}. Márcalos con el modo "Editar día" → Festivo.</div>`:""}`;
 
@@ -973,7 +986,7 @@ function vCalendario(){
       return `<div class="row ${pas?"pasado":""} ${esProx?"proximo":""}"><span class="k">${new Date(x.d+"T12:00:00").toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})}${esProx?` <span class="tag prox">${dias===0?"hoy":dias===1?"mañana":"en "+dias+" días"}</span>`:""}</span><span>${esc(x.h.n)} <span class="tag">${HOL_TIPO[x.h.t]}${x.h.prov?" · prov.":""}</span></span></div>`; }).join("")}
   <div class="note">En Aragón no hay festivos laborales de ámbito provincial: los "provinciales" que aparecen en algunos calendarios son días no lectivos escolares, no festivos para trabajar. Fuentes: BOE 28/10/2025, BOA 16/07/2025 y 20/11/2025 (2026); Decreto 163/2026, BOA 18/09/2026 (2027).</div></div>`:"";
 
-  return `<div class="calhead">${vistaSel}</div>${modeBar}${calHTML}${resumenVac}${resumenTeleHTML}${festHTML}`;
+  return `<div class="calhead">${vistaSel}</div>${modeBar}${calHTML}${resumenVac}${bolsaCardHTML(true)}${resumenTeleHTML}${festHTML}`;
 }
 
 function vVacaciones(){
@@ -994,6 +1007,7 @@ function vVacaciones(){
     <div class="kpi tap ${vacLista?"abierto":""}" data-act="vacLista"><div class="l">Disfrutadas <span class="flecha">${vacLista?"▴":"▾"}</span></div><div class="v">${nPas}</div><div class="s">de ${num(va.derecho+va.anterior,(va.derecho+va.anterior)%1?1:0)}${nFut?` · ${nFut} planificadas`:""}</div></div>
   </div>
   ${lista}
+  ${bolsaCardHTML(false)}
   <div class="card"><h2>Cómo se calculan</h2>
     <div class="row"><span class="k">Días de vacaciones</span><span>${va.base} días laborables</span></div>
     <div class="row"><span class="k">Adicionales por antigüedad</span><span>${va.ant===null?"indica tu antigüedad":"+"+va.extra+" ("+va.ant+" años)"}</span></div>
@@ -1221,6 +1235,7 @@ function informeHTML(y,m){
     let tipo=(TIPOS.find(x=>x[0]===t)||[,""])[1];
     if(t==="festivo"&&holiday(date)) tipo=`Festivo · ${holiday(date).n}`;
     if(t==="libre"&&teorDia(date)===0) tipo="No laborable";
+    if(compDe(date)) tipo=compDiaCompleto(date)&&!(e&&(e.e||e.s))?"Compensación (día)":`${tipo} · comp. ${fmtH(compMin(date)/60)}`; // v36
     if(e&&e.auto) hayAuto=true;
     const dm=cerrado?Math.round((w-td)*60):0;
     filas+=`<tr class="${!e&&td===0?"off":""}"><td>${dw} ${d}</td><td>${esc(tipo)}</td><td>${e&&e.e?e.e:""}</td><td>${e&&e.s?e.s+(e.auto?"*":""):(e&&e.e?(date===tk?"en curso":"sin salida"):"")}</td>
@@ -1234,7 +1249,8 @@ function informeHTML(y,m){
   <table class="dias"><tr><th>Día</th><th>Tipo</th><th>Entrada</th><th>Salida</th><th class="n">Pausa</th><th class="n">Trabajadas</th><th class="n">Previstas</th><th class="n">Diferencia</th></tr>${filas}</table>
   <div class="tot"><div><span>Trabajadas</span><b>${fmtH(h.trab)}</b></div><div><span>Previstas (días registrados)</span><b>${fmtH(h.teorReg)}</b></div>
     <div><span>Saldo del mes</span><b class="${sm>0?"exc":sm<0?"fal":""}">${sm>0?"+":sm<0?"−":""}${fmtH(Math.abs(h.saldo))}</b></div><div><span>Previstas del mes</span><b>${fmtH(h.teor)}</b></div>
-    <div><span>Días trabajados</span><b>${h.diasTrab}</b></div><div><span>Teletrabajo</span><b>${h.tele}</b></div><div><span>Vacaciones</span><b>${h.vac}</b></div><div><span>Festivos</span><b>${h.fest}</b></div></div>
+    <div><span>Días trabajados</span><b>${h.diasTrab}</b></div><div><span>Teletrabajo</span><b>${h.tele}</b></div><div><span>Vacaciones</span><b>${h.vac}</b></div><div><span>Festivos</span><b>${h.fest}</b></div>
+    ${(()=>{ const {mm}=bolsaMes(y,m); if(!mm) return ""; return `<div><span>Bolsa: generado</span><b class="exc">+${fmtH(mm.gen/60)}</b></div><div><span>Bolsa: compensado</span><b class="fal">−${fmtH(mm.gas/60)}</b></div><div><span>Bolsa a fin de mes</span><b>${sgnMin(mm.fin)}</b></div>`; })()}</div>
   <div class="pie">Trabajadas = salida − entrada − pausa. Diferencia = trabajadas − previstas; solo cuenta en el saldo cuando el día tiene entrada y salida.${hayAuto?" * Salida fichada automáticamente a la hora prevista.":""}<br>Generado el ${new Date().toLocaleDateString("es-ES")} con Mi control ${APP_VERSION}.</div></div>`;
 }
 function abrirInforme(){
@@ -1476,6 +1492,7 @@ function vAjustes(){
     </div>
     <div class="note"><b>Convenio (art. 37):</b> salvo pacto en contrario, las horas extra se compensan con descanso equivalente (1 hora por hora) dentro de los 4 meses siguientes. Por eso vienen en "Se compensan con descanso". Si tu empresa las paga, cambia la opción. El convenio no fija recargo, así que la ley exige como mínimo el valor de la hora ordinaria.</div>
   </div>
+  ${bolsaAjustesHTML()}
   <div class="card"><h2>Teletrabajo</h2>
     <div class="grid2">
       <div><label>Teletrabajo (días por semana)</label><input type="number" min="0" max="5" step="1" inputmode="numeric" data-p="teleDias" value="${esc(p.teleDias)}"></div>
@@ -1614,7 +1631,7 @@ document.addEventListener("click", ev=>{
       d.setDate(d.getDate()+1); n++; }
     render();
   }
-  if(a==="export"){ const blob=new Blob([JSON.stringify({...S, eventual:EV},null,1)],{type:"application/json"}); const u=URL.createObjectURL(blob); const l=document.createElement("a"); l.href=u; l.download=`mi-control-copia-${todayKey()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); setStatus("Copia descargada"); }
+  if(a==="export"){ const blob=new Blob([JSON.stringify({...S, eventual:EV, ...(bolsaGuardada?{bolsa:BOLSA}:{})},null,1)],{type:"application/json"}); const u=URL.createObjectURL(blob); const l=document.createElement("a"); l.href=u; l.download=`mi-control-copia-${todayKey()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); setStatus("Copia descargada"); }
   if(a==="import"){ document.getElementById("impFile").click(); }
   if(a==="ajAbrir"||a==="ajCerrar"){ document.querySelectorAll("details.fold").forEach(d=>{ d.open = a==="ajAbrir"; }); return; }
   if(a==="doImport"){ leerCopia(document.getElementById("impTxt").value); }
@@ -1632,6 +1649,7 @@ function calMsg(t,bad,conDeshacer){
 function calSnap(dates){ return dates.map(d=>{ const e=dayEntry(d); return [d, e?JSON.parse(JSON.stringify(e)):null]; }); }
 function calDeshacer(){
   if(!calUndo) return; const u=calUndo; calUndo=null;
+  if(u.bolsa){ const c={...BOLSA.comp}; if(u.bolsa.c) c[u.bolsa.d]=u.bolsa.c; else delete c[u.bolsa.d]; BOLSA.comp=c; bolsaSave(); render(); calMsg("Deshecho"); return; } // v36
   u.forEach(([d,e])=>setDay(d,e)); render(); calMsg("Deshecho");
 }
 function calRango(a,b){
@@ -1659,6 +1677,7 @@ let swipeHecho=0;
 function calTap(date){
   if(Date.now()-swipeHecho<400) return; // evita marcar un día al terminar de deslizar
   if(calMode==="edit"){ openDay(date); return; }
+  if(calMode==="comp"){ bolsaTap(date); return; } // v36: bolsa de horas
   if(calMode==="tele"){
     const e=dayEntry(date);
     if(teorDia(date)<=0){ calMsg(holiday(date)?holiday(date).n+": festivo":"Día no laborable"); return; }
@@ -1697,7 +1716,7 @@ function contarDias(months){ return Object.values(months||{}).reduce((a,m)=>a+Ob
 function leerCopia(t){
   let o; try{ t=String(t||"").replace(/^﻿/,"").trim(); o=JSON.parse(t); }catch(e){ return restaurarError("El archivo no es una copia válida (no se puede leer como copia de la app)."); }
   if(!o || typeof o!=="object" || !o.perfil || typeof o.perfil!=="object") return restaurarError("El archivo no parece una copia de esta app (falta el perfil).");
-  copiaPendiente = {perfil:o.perfil, months:(o.months&&typeof o.months==="object")?o.months:{}, nominas:(o.nominas&&typeof o.nominas==="object")?o.nominas:{}, eventual:(o.eventual&&typeof o.eventual==="object"&&o.eventual.dias&&typeof o.eventual.dias==="object")?o.eventual:null}; // v34: trabajo eventual (las copias antiguas no lo llevan)
+  copiaPendiente = {perfil:o.perfil, months:(o.months&&typeof o.months==="object")?o.months:{}, nominas:(o.nominas&&typeof o.nominas==="object")?o.nominas:{}, eventual:(o.eventual&&typeof o.eventual==="object"&&o.eventual.dias&&typeof o.eventual.dias==="object")?o.eventual:null, bolsa:(o.bolsa&&typeof o.bolsa==="object")?o.bolsa:null}; // v34: trabajo eventual; v36: bolsa de horas (las copias antiguas no los llevan)
   const nd=contarDias(copiaPendiente.months), nAct=contarDias(S.months);
   const sh=document.getElementById("sheet");
   sh.innerHTML=`<h3>Restaurar copia</h3>
@@ -1730,12 +1749,19 @@ function aplicarCopia(modo){
     for(const [d,v] of Object.entries(c.eventual.dias)){ if(/^\d{4}-\d{2}-\d{2}$/.test(d) && v && typeof v==="object" && !EV.dias[d]){ EV.dias[d]=v; evAnad++; } }
     try{ localStorage.setItem(EV_KEY, JSON.stringify(EV)); }catch(e){}
   }
+  let bAnad=0; // v36: bolsa de horas. Añade las compensaciones y ajustes que falten; si aquí aún no hay bolsa, copia también su configuración
+  if(c.bolsa){ const cb=bolsaNorm(c.bolsa);
+    if(!bolsaGuardada) BOLSA={...BOLSA, inicio:cb.inicio, factor:cb.factor, caducaMeses:cb.caducaMeses, restaFaltas:cb.restaFaltas};
+    const comp={...BOLSA.comp}; for(const [d,v] of Object.entries(cb.comp)){ if(/^\d{4}-\d{2}-\d{2}$/.test(d) && v && typeof v==="object" && !comp[d]){ comp[d]=v; bAnad++; } }
+    const ya=new Set(BOLSA.ajustes.map(a=>a.d+"|"+a.min+"|"+(a.n||""))), aj=[...BOLSA.ajustes]; cb.ajustes.forEach(a=>{ if(!ya.has(a.d+"|"+a.min+"|"+(a.n||""))){ aj.push(a); bAnad++; } });
+    BOLSA={...BOLSA, comp, ajustes:aj}; bolsaSave();
+  }
   lsSave();
   let ok=false; try{ ok = localStorage.getItem(LS_KEY)===JSON.stringify(S); }catch(e){}
   closeSheetSilencioso(); tab="inicio"; render(); window.scrollTo(0,0);
   if(!ok) return banner(`<div class="alert bad">Se ha cargado la copia, pero este navegador no ha dejado guardarla. ¿Estás en modo privado?</div>`);
   setStatus("Copia restaurada");
-  const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}${evAnad?`, ${evAnad} ${evAnad===1?"día":"días"} de AM Cargo`:""}. ${nuevo?"También se han copiado tus ajustes, porque este móvil no tenía.":"Tus ajustes no han cambiado."}`;
+  const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}${evAnad?`, ${evAnad} ${evAnad===1?"día":"días"} de AM Cargo`:""}${bAnad?`, ${bAnad} ${bAnad===1?"movimiento":"movimientos"} de la bolsa de horas`:""}. ${nuevo?"También se han copiado tus ajustes, porque este móvil no tenía.":"Tus ajustes no han cambiado."}`;
   banner(`<div class="alert info">${msg}</div>`); setTimeout(()=>banner(""),12000);
 }
 function abrirDesglose(){
@@ -1794,6 +1820,166 @@ document.addEventListener("change", ev=>{
 
 setInterval(()=>{ const c=document.getElementById("clock"); if(c) c.textContent=hhmm(); heroProgUpd(); if(!isTyping()) renderMini(); if(autoClose() && !document.querySelector(".sheet-bg.on") && !isTyping()) render(); },15000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && autoClose()) render(); });
+/* ============================ BOLSA DE HORAS (v36) ============================
+   Horas de más que se acumulan y se gastan con días u horas de compensación.
+   Todo se guarda aparte, en "micontrol-bolsa-v1". No escribe en los datos del trabajo principal
+   (micontrol-mediacion-v1), ni en su pantalla (micontrol-ui), ni en AM Cargo: solo los lee para calcular. */
+const BOLSA_KEY="micontrol-bolsa-v1";
+const BOLSA_DEF={inicio:"2026-11-30", factor:1, caducaMeses:0, restaFaltas:false, comp:{}, ajustes:[]};
+let BOLSA=structuredClone(BOLSA_DEF), bolsaGuardada=false;
+function bolsaNorm(o){ o=(o&&typeof o==="object")?o:{}; const b={...BOLSA_DEF,...o};
+  b.comp=(o.comp&&typeof o.comp==="object")?o.comp:{}; b.ajustes=Array.isArray(o.ajustes)?o.ajustes.filter(a=>a&&/^\d{4}-\d{2}-\d{2}$/.test(a.d)&&Number(a.min)):[];
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(b.inicio||"")) b.inicio=BOLSA_DEF.inicio; b.factor=Number(b.factor)>0?Number(b.factor):1; b.caducaMeses=Math.max(0,Math.round(Number(b.caducaMeses)||0)); b.restaFaltas=!!b.restaFaltas; return b; }
+function bolsaLoad(){ try{ const t=localStorage.getItem(BOLSA_KEY); if(t){ BOLSA=bolsaNorm(JSON.parse(t)); bolsaGuardada=true; } }catch(e){} }
+function bolsaSave(){ try{ localStorage.setItem(BOLSA_KEY, JSON.stringify(BOLSA)); bolsaGuardada=true; setStatus("Guardado en este dispositivo"); }catch(e){ setStatus("No se ha podido guardar en este navegador",true); } }
+bolsaLoad();
+function compDe(date){ return BOLSA.comp[date]||null; }
+function compMin(date){ const c=compDe(date); if(!c) return 0; return c.tipo==="dia" ? Math.round(teorDia(date)*60) : Math.max(0,Math.round(Number(c.min)||0)); }
+function compDiaCompleto(date){ const c=compDe(date); return !!(c&&c.tipo==="dia"); }
+function sgnMin(m){ m=Math.round(m); return (m>0?"+":m<0?"−":"")+fmtH(Math.abs(m)/60); }
+function jornadaMediaMin(){ const hd=S.perfil.horasDia, lab=[1,2,3,4,5].map(d=>Number(hd[d]||0)); return Math.round(lab.reduce((a,b)=>a+b,0)/5*60)||480; }
+function diasTxt(m){ const d=m/jornadaMediaMin(); return `≈ ${d<0?"−":""}${num(Math.abs(d),Math.abs(d)<10?1:0)} ${Math.abs(d)>=0.95&&Math.abs(d)<1.05?"día":"días"}`; }
+function sumaMeses(date,n){ const d=new Date(date+"T12:00:00"), dia=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+n); d.setDate(Math.min(dia,daysIn(d.getFullYear(),d.getMonth()+1))); return dkey(d); }
+// Exceso (o falta) de un día: trabajado − previsto, igual que la columna "Diferencia" de Horas. Solo días con entrada y salida.
+function bolsaDifDia(date){ const e=dayEntry(date); if(!e||!e.e||!e.s) return 0; const t=tipoOf(date,e), td=NEUTROS.includes(t)?0:teorDia(date); return Math.round((workedOf(e)-td)*60); }
+function bolsaCalc(){
+  const B=BOLSA, tk=todayKey(), ev=[];
+  // Generado: cada día desde la fecha de inicio hasta hoy, desde el primer minuto
+  for(let d=new Date(B.inicio+"T12:00:00"), n=0; dkey(d)<=tk && n<4000; d.setDate(d.getDate()+1), n++){
+    const k=dkey(d), dif=bolsaDifDia(k);
+    if(dif>0) ev.push({d:k, tipo:"gen", min:Math.round(dif*B.factor), base:dif});
+    else if(dif<0 && B.restaFaltas){ const falta=Math.max(0,-dif-compMin(k)); if(falta) ev.push({d:k, tipo:"falta", min:-falta}); }
+  }
+  for(const [k,c] of Object.entries(B.comp)){ const m=compMin(k); if(m>0) ev.push({d:k, tipo:"comp", min:-m, dia:c.tipo==="dia", fut:k>tk}); }
+  B.ajustes.forEach((a,i)=>ev.push({d:a.d, tipo:"aj", min:Math.round(Number(a.min)||0), n:a.n||"", i}));
+  const ord={aj:0,gen:1,falta:2,comp:3}; ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:ord[a.tipo]-ord[b.tipo]);
+  // Lotes con su fecha: lo que se gasta sale primero de lo más antiguo (por si se usa la caducidad)
+  let lotes=[], deuda=0, caducado=0, maxDeuda=0; const meses={};
+  const mes=k=>{ const m=k.slice(0,7); return meses[m]||(meses[m]={gen:0,gas:0,cad:0,aj:0,fin:0}); };
+  const caducar=hasta=>{ if(!B.caducaMeses) return; lotes=lotes.filter(l=>{ const f=sumaMeses(l.d,B.caducaMeses); if(f<=hasta){ caducado+=l.min; mes(f).cad+=l.min; return false; } return true; }); };
+  const saldoAct=()=>lotes.reduce((a,l)=>a+l.min,0)-deuda;
+  let ultimo=B.inicio;
+  const cierraMeses=hasta=>{ // apunta el saldo a final de cada mes ya pasado
+    while(ultimo.slice(0,7)<hasta.slice(0,7)){ const y=+ultimo.slice(0,4), m=+ultimo.slice(5,7), fin=`${ymKey(y,m)}-${pad(daysIn(y,m))}`; caducar(fin); mes(fin).fin=saldoAct(); ultimo=sumaMeses(`${ymKey(y,m)}-01`,1); } };
+  for(const x of ev){
+    cierraMeses(x.d); caducar(x.d);
+    if(x.min>0){ let m=x.min; const pagar=Math.min(deuda,m); deuda-=pagar; m-=pagar; if(m>0) lotes.push({d:x.d,min:m}); }
+    else { let m=-x.min; while(m>0 && lotes.length){ const u=Math.min(m,lotes[0].min); lotes[0].min-=u; m-=u; if(!lotes[0].min) lotes.shift(); } deuda+=m; if(deuda>maxDeuda) maxDeuda=deuda; }
+    const mm=mes(x.d); if(x.tipo==="gen") mm.gen+=x.min; else if(x.tipo==="aj") mm.aj+=x.min; else mm.gas+=-x.min;
+  }
+  const fin=[tk, ...ev.map(x=>x.d)].sort().pop(); cierraMeses(fin); caducar(tk); mes(fin).fin=saldoAct();
+  const saldo=saldoAct(), plan=ev.filter(x=>x.tipo==="comp"&&x.fut).reduce((a,x)=>a-x.min,0);
+  const gen=ev.filter(x=>x.tipo==="gen").reduce((a,x)=>a+x.min,0), gas=ev.filter(x=>x.tipo==="comp"||x.tipo==="falta").reduce((a,x)=>a-x.min,0), aj=ev.filter(x=>x.tipo==="aj").reduce((a,x)=>a+x.min,0);
+  const prox = B.caducaMeses && lotes.length ? {d:sumaMeses(lotes[0].d,B.caducaMeses), min:lotes[0].min} : null;
+  return {saldo, plan, gen, gas, aj, caducado, meses, ev, prox, maxDeuda};
+}
+// v36: nunca se puede gastar más de lo generado. Prueba un cambio sin guardarlo y dice si dejaría la bolsa en negativo en algún momento.
+function bolsaPrueba(cambio){ const prev=BOLSA; BOLSA={...BOLSA, comp:{...BOLSA.comp}, ajustes:[...BOLSA.ajustes]}; cambio(BOLSA); const r=bolsaCalc(); BOLSA=prev; return r; }
+function bolsaDisponible(date){ // lo máximo que se puede compensar ese día sin dejar la bolsa en negativo en ningún momento
+  const base=bolsaPrueba(b=>{ delete b.comp[date]; }); if(base.maxDeuda>0) return 0;
+  let lo=0, hi=Math.max(0,base.saldo); while(lo<hi){ const mid=Math.ceil((lo+hi)/2); if(bolsaPrueba(b=>{ b.comp[date]={tipo:"horas",min:mid}; }).maxDeuda>0) hi=mid-1; else lo=mid; } return lo; }
+function bolsaMes(y,m){ const r=bolsaCalc(), k=ymKey(y,m); return {r, mm:r.meses[k]||null}; }
+function bolsaCardHTML(compacta){
+  const r=bolsaCalc(), cls=saldoCls(r.saldo/60), fI=new Date(BOLSA.inicio+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"});
+  if(compacta) return `<div class="card bolsa tap" data-act="irBolsa" style="margin-top:12px;cursor:pointer"><h2>Bolsa de horas <span style="opacity:.6">›</span></h2>
+    <div class="row"><span class="k">Saldo para compensar</span><span class="${cls}" style="font-size:20px;font-weight:800">${sgnMin(r.saldo)}</span></div>
+    <div class="note" style="margin-top:2px">${diasTxt(r.saldo)} de jornada${r.plan?` · ya descuenta ${fmtH(r.plan/60)} planificadas`:""}. Desde el ${fI}.</div></div>`;
+  const ks=Object.keys(r.meses).sort().reverse();
+  const hist = ks.length ? `<table class="btab"><tr><th>Mes</th><th class="n">Generado</th><th class="n">Gastado</th>${r.aj?`<th class="n">Ajustes</th>`:""}${BOLSA.caducaMeses?`<th class="n">Caducado</th>`:""}<th class="n">Saldo</th></tr>${ks.map(k=>{ const x=r.meses[k];
+      return `<tr><td>${(n=>n[0].toUpperCase()+n.slice(1))(monthName(+k.slice(0,4),+k.slice(5,7)))}</td><td class="n sexc">${x.gen?"+"+fmtH(x.gen/60):""}</td><td class="n sfal">${x.gas?"−"+fmtH(x.gas/60):""}</td>${r.aj?`<td class="n">${x.aj?sgnMin(x.aj):""}</td>`:""}${BOLSA.caducaMeses?`<td class="n">${x.cad?"−"+fmtH(x.cad/60):""}</td>`:""}<td class="n"><b>${sgnMin(x.fin)}</b></td></tr>`; }).join("")}</table>` : `<div class="note">Aún no hay movimientos.</div>`;
+  const comps=Object.keys(BOLSA.comp).sort().reverse().filter(k=>compMin(k)>0);
+  const fC=d=>new Date(d+"T12:00:00").toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"});
+  return `<div class="card bolsa" id="bolsa"><h2>Bolsa de horas</h2>
+    <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+      <div><div class="l note" style="margin:0">Generadas</div><div style="font-size:20px;font-weight:700" class="sexc">+${fmtH(r.gen/60)}</div></div>
+      <div><div class="l note" style="margin:0">Compensadas</div><div style="font-size:20px;font-weight:700" class="sfal">−${fmtH(r.gas/60)}</div></div>
+      <div><div class="l note" style="margin:0">Saldo</div><div style="font-size:20px;font-weight:800" class="${cls}">${sgnMin(r.saldo)}</div></div>
+    </div>
+    <div class="note">${diasTxt(r.saldo)} de jornada media (${fmtH(jornadaMediaMin()/60)}). Cuenta cada minuto de más desde el <b>${fI}</b>${BOLSA.factor!==1?`, cada hora extra vale ${num(BOLSA.factor,2)} h`:""}${r.aj?`, con ${sgnMin(r.aj)} de ajustes a mano`:""}${r.plan?`. Ya descuenta ${fmtH(r.plan/60)} de compensaciones planificadas`:""}${r.caducado?`. Han caducado ${fmtH(r.caducado/60)}`:""}${r.prox?`. Las más antiguas (${fmtH(r.prox.min/60)}) caducan el ${fC(r.prox.d)}`:""}.</div>
+    ${r.maxDeuda>0?`<div class="alert warn" style="margin-top:8px">Hay compensaciones que superan las horas generadas hasta su fecha (faltan ${fmtH(r.maxDeuda/60)}). Puede pasar si cambias la fecha de inicio, la caducidad o borras fichajes. Revisa los días de compensación.</div>`:""}
+    <div class="vgrupo">Historial por mes</div>${hist}
+    <div class="vgrupo">Días de compensación</div>
+    ${comps.length?comps.map(k=>`<div class="row link" data-irmes="${k.slice(0,7)}"><span>${fC(k)}${k>todayKey()?` <span class="tag">planificado</span>`:""}</span><span>${compDiaCompleto(k)?"día completo · ":""}−${fmtH(compMin(k)/60)} <span class="ir">›</span></span></div>`).join(""):`<div class="note" style="margin:0 0 6px">Ninguno. Márcalos en <b>Calendario</b> → <b>Compensar</b>.</div>`}
+    <div class="vgrupo">Ajustes a mano</div>
+    ${BOLSA.ajustes.length?BOLSA.ajustes.map((a,i)=>({a,i})).sort((x,y)=>x.a.d<y.a.d?1:-1).map(({a,i})=>`<div class="row"><span class="k">${fC(a.d)}${a.n?" · "+esc(a.n):""}</span><span>${sgnMin(a.min)} <button class="btn small ghost" data-act="bAjDel" data-i="${i}" aria-label="Borrar ajuste">✕</button></span></div>`).join(""):""}
+    <div class="grid2" style="margin-top:6px">
+      <div><label>Fecha</label><input type="date" id="bAjD" value="${todayKey()}"></div>
+      <div><label>Horas (+ o −)</label><input type="text" inputmode="text" id="bAjH" placeholder="2:30 o -1"></div>
+    </div>
+    <label>Nota</label><input type="text" id="bAjN" placeholder="opcional, p. ej. saldo anterior">
+    <button class="btn ghost" style="margin-top:8px" data-act="bAjAdd">Añadir ajuste</button>
+    <div class="note">Para sumar horas que la app no ve (por ejemplo, un saldo que ya tenías) o corregir el total. La fecha de inicio, el valor de cada hora extra y la caducidad se cambian en <b>Ajustes</b> → Bolsa de horas.</div>
+  </div>`;
+}
+function bolsaAjustesHTML(){ const B=BOLSA;
+  return `<div class="card"><h2>Bolsa de horas</h2>
+    <div class="grid2">
+      <div><label>Empezar a contar el</label><input type="date" data-bolsa="inicio" value="${esc(B.inicio)}"></div>
+      <div><label>1 hora extra vale (horas)</label><input type="number" step="0.25" min="0.25" inputmode="decimal" data-bolsa="factor" value="${esc(B.factor)}"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Caducan a los (meses)</label><input type="number" min="0" step="1" inputmode="numeric" data-bolsa="caducaMeses" value="${esc(B.caducaMeses||"")}" placeholder="0 = no caducan"></div>
+    </div>
+    <label class="check"><input type="checkbox" data-bolsa="restaFaltas" ${B.restaFaltas?"checked":""}> Restar también los días en que trabajo menos de lo previsto</label>
+    <div class="note">Cada minuto que trabajas por encima de tu horario (en días con entrada y salida) se suma a la bolsa. Se gasta marcando días u horas de compensación en el calendario. Convenio (art. 37): salvo pacto, las horas extra se compensan con descanso de 1 hora por hora dentro de los 4 meses siguientes; si en tu empresa caducan, pon aquí los meses. Estos ajustes solo cambian la bolsa, no tus fichajes.</div>
+  </div>`; }
+// Sumar o restar: acepta "2", "1,5", "2:30", "-1:15"
+function parseHoras(t){ t=String(t||"").trim().replace(",","."); if(!t) return null; const neg=/^[-−]/.test(t); t=t.replace(/^[-+−]/,"");
+  let m; if(/^\d+:\d{1,2}$/.test(t)){ const [h,mi]=t.split(":").map(Number); m=h*60+mi; } else if(/^\d*\.?\d+$/.test(t)) m=Math.round(Number(t)*60); else return null;
+  return neg?-m:m; }
+function openComp(date){
+  const c=compDe(date)||{}, td=teorDia(date), r=bolsaCalc(), dt=new Date(date+"T12:00:00"), e=dayEntry(date);
+  const disp=bolsaDisponible(date), diaOk=Math.round(td*60)<=disp;
+  const minAct=compMin(date), tipo=c.tipo||(e&&(e.e||e.s)||!diaOk?"horas":"dia"), hh=c.tipo==="horas"?Math.floor((c.min||0)/60):"", mm=c.tipo==="horas"?((c.min||0)%60):"";
+  const sh=document.getElementById("sheet");
+  sh.innerHTML=`<h3>Compensación · ${dt.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}</h3>
+    <div class="note" style="margin:0">Puedes compensar hasta <b>${fmtH(disp/60)}</b> este día${minAct?` (incluye las ${fmtH(minAct/60)} que ya tenía)`:""}. Jornada de este día: ${fmtH(td)}.</div>
+    ${!diaOk?`<div class="alert warn" style="margin-top:8px">No tienes horas suficientes para el día completo (${fmtH(td)}). Solo se puede gastar lo que ya has generado${date>todayKey()?" hasta hoy":" hasta ese día"}.</div>`:""}
+    <label>¿Qué compensas?</label>
+    <div class="typepick" id="bcTp"><button data-act="bcTipo" data-v="dia" class="${tipo==="dia"?"on":""}" ${diaOk?"":"disabled style='opacity:.45'"}>Día completo · ${fmtH(td)}</button><button data-act="bcTipo" data-v="horas" class="${tipo==="horas"?"on":""}">Horas</button></div>
+    <div id="bcHrs" style="display:${tipo==="horas"?"block":"none"}"><div class="grid2"><div><label>Horas</label><input type="number" min="0" max="${Math.floor(disp/60)}" inputmode="numeric" id="bcH" value="${esc(hh)}" placeholder="2"></div><div><label>Minutos</label><input type="number" min="0" max="59" step="5" inputmode="numeric" id="bcM" value="${esc(mm)}" placeholder="0"></div></div>
+      <div class="note">Por ejemplo, si sales 2 h antes. Ficha la entrada y la salida como siempre: las horas que faltan ese día las cubre la bolsa.</div></div>
+    ${e&&(e.e||e.s)&&tipo==="dia"?`<div class="alert warn" style="margin-top:8px">Este día tiene fichajes. Si solo has salido antes, elige «Horas».</div>`:""}
+    <div id="bcAviso"></div>
+    <div class="btns" style="margin-top:14px"><button class="btn" data-act="bcSave" data-d="${date}">Guardar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>
+    ${compDe(date)?`<button class="btn danger" style="margin-top:10px" data-act="bcDel" data-d="${date}">Quitar compensación</button>`:""}`;
+  sh.dataset.bc=tipo;
+  document.getElementById("sheetbg").classList.add("on");
+}
+function bolsaTap(date){
+  const e=dayEntry(date), t=tipoOf(date,e), f=new Date(date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"});
+  if(compDe(date)){ openComp(date); return; }
+  if(teorDia(date)>0 && !(e&&e.t&&!["trabajo","teletrabajo"].includes(e.t)) && !(!e&&(holiday(date)||libreAuto(date))) && bolsaDisponible(date)<=0){ calMsg("No tienes horas en la bolsa para compensar"+(date>todayKey()?"":" ese día"),true); return; }
+  if(teorDia(date)<=0){ calMsg(holiday(date)?holiday(date).n+": festivo":"Día no laborable"); return; }
+  if(!e && holiday(date)){ calMsg(holiday(date).n+": festivo ("+HOL_TIPO[holiday(date).t]+")"); return; }
+  if(!e && libreAuto(date)){ calMsg(libreAuto(date)+": día libre retribuido"); return; }
+  if(e && e.t && !["trabajo","teletrabajo"].includes(e.t)){ calMsg("Ese día ya está marcado como "+TIPOS.find(x=>x[0]===e.t)[1].toLowerCase()+" ("+f+")",true); return; }
+  openComp(date);
+}
+document.addEventListener("click", ev=>{
+  const b=ev.target.closest("[data-act]"); if(!b) return; const a=b.dataset.act;
+  if(a==="bcTipo"){ document.querySelectorAll("#bcTp button").forEach(x=>x.classList.toggle("on",x===b)); document.getElementById("sheet").dataset.bc=b.dataset.v; document.getElementById("bcHrs").style.display=b.dataset.v==="horas"?"block":"none"; return; }
+  if(a==="bcSave"){ const d=b.dataset.d, tp=document.getElementById("sheet").dataset.bc; let o;
+    if(tp==="dia") o={tipo:"dia"};
+    else { const m=(Number(document.getElementById("bcH").value)||0)*60+(Number(document.getElementById("bcM").value)||0); if(m<=0){ setStatus("Indica cuántas horas compensas",true); return; } o={tipo:"horas",min:Math.round(m)}; }
+    { const prueba=bolsaPrueba(b=>{ b.comp[d]=o; }), disp=bolsaDisponible(d), quiere=o.tipo==="dia"?Math.round(teorDia(d)*60):o.min;
+      if(prueba.maxDeuda>0){ setStatus(`No hay horas suficientes: puedes compensar como mucho ${fmtH(disp/60)} este día`,true); const n=document.getElementById("bcAviso"); if(n) n.innerHTML=`<div class="alert bad" style="margin-top:8px">No se puede: quieres compensar ${fmtH(quiere/60)} y solo tienes <b>${fmtH(disp/60)}</b> disponibles. No se pueden gastar más horas de las generadas.</div>`; return; } }
+    calUndo={bolsa:{d, c:compDe(d)}}; BOLSA.comp={...BOLSA.comp,[d]:o}; bolsaSave(); closeSheet(); const r=bolsaCalc();
+    calMsg(`Compensado ${fmtH(compMin(d)/60)} el ${new Date(d+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"})} · bolsa ${sgnMin(r.saldo)}`, r.saldo<0, true); return; }
+  if(a==="bcDel"){ const d=b.dataset.d; calUndo={bolsa:{d, c:compDe(d)}}; const c={...BOLSA.comp}; delete c[d]; BOLSA.comp=c; bolsaSave(); closeSheet(); calMsg("Compensación quitada · bolsa "+sgnMin(bolsaCalc().saldo),false,true); return; }
+  if(a==="bAjAdd"){ const d=document.getElementById("bAjD").value, m=parseHoras(document.getElementById("bAjH").value), n=document.getElementById("bAjN").value.trim();
+    if(!d){ setStatus("Elige la fecha del ajuste",true); return; } if(!m){ setStatus("Escribe las horas, por ejemplo 2:30 o -1",true); return; }
+    if(m<0 && bolsaPrueba(b=>{ b.ajustes.push({d,min:m}); }).maxDeuda>0){ setStatus("Ese ajuste dejaría la bolsa en negativo: no se pueden gastar más horas de las generadas",true); return; }
+    BOLSA.ajustes=[...BOLSA.ajustes,{d,min:m,...(n?{n}:{})}]; bolsaSave(); render(); return; }
+  if(a==="bAjDel"){ const i=+b.dataset.i; BOLSA.ajustes=BOLSA.ajustes.filter((_,j)=>j!==i); bolsaSave(); render(); return; }
+  if(a==="irBolsa"){ tab="vacaciones"; render(); setTimeout(()=>{ const el=document.getElementById("bolsa"); if(el) window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-document.querySelector("header").offsetHeight-8); },30); return; }
+});
+document.addEventListener("change", ev=>{ const el=ev.target, k=el.dataset&&el.dataset.bolsa; if(!k) return;
+  let v=el.type==="checkbox"?el.checked:el.value;
+  if(k==="inicio" && !/^\d{4}-\d{2}-\d{2}$/.test(v)) v=BOLSA_DEF.inicio;
+  if(k==="factor") v=Number(v)>0?Number(v):1;
+  if(k==="caducaMeses") v=Math.max(0,Math.round(Number(v)||0));
+  BOLSA={...BOLSA,[k]:v}; bolsaSave(); render(); });
 /* ============================ TRABAJO EVENTUAL (v34) ============================
    Segundo trabajo con datos propios, guardados en "micontrol-eventual-v1".
    No lee ni escribe los datos del trabajo principal (micontrol-mediacion-v1) ni su estado de pantalla (micontrol-ui).
