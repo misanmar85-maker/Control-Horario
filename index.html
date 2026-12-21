@@ -1252,7 +1252,7 @@ function vNomina(){
   const real = nm.netoReal? Number(nm.netoReal):null;
   const diff = real!==null ? real-n.neto : null;
   const L=(k,v,cls="")=>`<div class="row ${cls}"><span class="k">${k}</span><span>${v}</span></div>`;
-  return `${n.warn.map(w=>`<div class="alert warn">${esc(w)}</div>`).join("")}
+  return plegar(`${n.warn.map(w=>`<div class="alert warn">${esc(w)}</div>`).join("")}
   <button class="btn sec" style="margin-bottom:12px" data-act="recibo">📄 Ver / exportar recibo de este mes</button>
   <div class="kpis" style="margin-bottom:12px">
     <div class="kpi"><div class="l">Bruto estimado</div><div class="v">${eur(n.bruto)}</div><div class="s">${monthName(cur.y,cur.m)}</div></div>
@@ -1335,22 +1335,23 @@ function vNomina(){
     </div>
     <label>Notas</label><input type="text" data-nm="notas" value="${esc(nm.notas??"")}" placeholder="p. ej. atrasos, regularización IRPF…">
   </div>
-  <div class="note">Estimación orientativa. El IRPF usa el porcentaje que pones en Ajustes, sácalo de tu última nómina. La compensación por teletrabajo no cotiza a la Seguridad Social (criterio de la Tesorería, concepto «gastos de teletrabajo») y, por defecto, se le aplica IRPF (cantidad fija sin justificar gastos); puedes cambiarlo en Ajustes. Las dietas y comidas del convenio se tratan como exentas.</div>`;
+  <div class="note">Estimación orientativa. El IRPF usa el porcentaje que pones en Ajustes, sácalo de tu última nómina. La compensación por teletrabajo no cotiza a la Seguridad Social (criterio de la Tesorería, concepto «gastos de teletrabajo») y, por defecto, se le aplica IRPF (cantidad fija sin justificar gastos); puedes cambiarlo en Ajustes. Las dietas y comidas del convenio se tratan como exentas.</div>`, ["Datos de este mes","Tu nómina real"]);
 }
 
-/* v33: secciones de Ajustes desplegables. Solo cambia cómo se ven; no guarda nada (lo abierto se recuerda mientras la app está abierta). */
+/* v33: secciones desplegables en Ajustes y en Nómina (Datos de este mes, Tu nómina real). Solo cambia cómo se ven; no guarda nada (lo abierto se recuerda mientras la app está abierta). */
 const ajAbiertos = new Set();
-function plegarAjustes(html){
+function plegar(html, solo){ // solo: lista de títulos a plegar (sin lista, todas las tarjetas)
   const t=document.createElement("template"); t.innerHTML=html;
   [...t.content.children].forEach(c=>{
     const h=c.classList.contains("card") && c.querySelector(":scope > h2"); if(!h) return;
     const d=document.createElement("details"), s=document.createElement("summary"), body=document.createElement("div");
-    const k=h.textContent.trim(); d.className="card fold"; d.dataset.fold=k; if(ajAbiertos.has(k)) d.open=true;
+    const k=h.textContent.trim(); if(solo && !solo.includes(k)) return; d.className="card fold"; d.dataset.fold=k; if(ajAbiertos.has(k)) d.open=true;
     s.appendChild(h); body.className="fold-body"; while(c.firstChild) body.appendChild(c.firstChild);
     d.append(s,body); c.replaceWith(d);
   });
-  return `<div class="fold-tools"><button class="btn ghost" data-act="ajAbrir">Abrir todo</button><button class="btn ghost" data-act="ajCerrar">Cerrar todo</button></div>`+t.innerHTML;
+  return t.innerHTML;
 }
+function plegarAjustes(html){ return `<div class="fold-tools"><button class="btn ghost" data-act="ajAbrir">Abrir todo</button><button class="btn ghost" data-act="ajCerrar">Cerrar todo</button></div>`+plegar(html); }
 document.addEventListener("toggle", ev=>{ const d=ev.target; if(d.matches && d.matches("details.fold")){ if(d.open) ajAbiertos.add(d.dataset.fold); else ajAbiertos.delete(d.dataset.fold); } }, true);
 function vAjustes(){
   const p=S.perfil;
