@@ -390,7 +390,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v39";
+const APP_VERSION = "v40";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -2004,7 +2004,7 @@ document.addEventListener("change", ev=>{ const el=ev.target, k=el.dataset&&el.d
    El trabajo elegido (principal o eventual) se recuerda aparte, en "micontrol-trabajo".
    Cada día: tramos de entrada y salida (o horas a mano), tarifa €/h propia, lugar o cliente y tareas realizadas. */
 const EV_KEY="micontrol-eventual-v1", JOB_KEY="micontrol-trabajo";
-const EV_PERFIL={tarifa:40, trabNombre:"", trabNif:"", trabTel:"", empNombre:"AM Cargo", empCif:"", concepto:"", verImporte:true, verCobros:true};
+const EV_PERFIL={tarifa:40, trabNombre:"", trabNif:"", trabTel:"", empNombre:"AM Cargo", empCif:"", concepto:"", verImporte:true, verCobros:true, verCal:true};
 let EV={perfil:{...EV_PERFIL}, dias:{}, cobros:[]};
 let trabajo="principal"; try{ if(localStorage.getItem(JOB_KEY)==="eventual") trabajo="eventual"; }catch(e){}
 let evTab="inicio", evCur={y:now0.getFullYear(), m:now0.getMonth()+1}, evInf=null;
@@ -2122,6 +2122,7 @@ function evVInforme(){
     <div class="grid2"><div><label>Desde</label><input type="date" data-evinf="a" value="${esc(evInf.a)}"></div><div><label>Hasta</label><input type="date" data-evinf="b" value="${esc(evInf.b)}"></div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn small ghost" data-ev="rMes">Este mes</button><button class="btn small ghost" data-ev="rAnt">Mes anterior</button><button class="btn small ghost" data-ev="rAnio">Este año</button></div>
     <label class="check"><input type="checkbox" data-evp="verImporte" ${p.verImporte!==false?"checked":""}> Mostrar tarifa e importe</label>
+    <label class="check"><input type="checkbox" data-evp="verCal" ${p.verCal!==false?"checked":""}> Incluir el calendario del mes con los días trabajados</label>
     ${p.verImporte!==false?`<label class="check"><input type="checkbox" data-evp="verCobros" ${p.verCobros!==false?"checked":""}> Incluir cobros y lo pendiente (también de meses anteriores)</label>`:""}
     <label class="check"><input type="checkbox" data-evinf="todos" ${evInf.todos?"checked":""}> Incluir también los días sin anotar (con el cuadro en blanco)</label>
     <div class="row" style="margin-top:10px"><span class="k">Días trabajados</span><span>${r.n}</span></div>
@@ -2150,6 +2151,20 @@ function evVAjustes(){
     <div class="note">Es la misma copia que en HOMESERVE: un solo archivo con los dos trabajos. Las copias antiguas se siguen pudiendo restaurar.</div></div>
   <div class="card"><h2>Cómo se guarda</h2>
     <div class="note" style="margin-top:0">AM Cargo tiene sus datos aparte, solo en este dispositivo. No cambia nada de HOMESERVE: ni sus fichajes, ni sus horas, ni su nómina. Cambia de trabajo con el selector de arriba.</div></div>`;
+}
+/* v40: calendario de cada mes del informe con los días trabajados marcados */
+function evCalInfHTML(a,b){
+  if(b<a){ const x=a; a=b; b=x; }
+  const meses=[]; let y=+a.slice(0,4), m=+a.slice(5,7); const yb=+b.slice(0,4), mb=+b.slice(5,7);
+  while((y<yb||(y===yb&&m<=mb)) && meses.length<24){ meses.push([y,m]); m++; if(m>12){m=1;y++;} }
+  const cals=meses.map(([y,m])=>{ const pri=(new Date(y,m-1,1).getDay()+6)%7, nd=daysIn(y,m); let celdas="", hm=0, dm=0;
+    for(let i=0;i<pri;i++) celdas+=`<div class="ec v"></div>`;
+    for(let d=1; d<=nd; d++){ const k=`${y}-${pad(m)}-${pad(d)}`, h=evHoras(EV.dias[k]), dw=(pri+d-1)%7, fuera=k<a||k>b;
+      if(!fuera && h>0){ hm+=h; dm++; }
+      celdas+=`<div class="ec${fuera?" fu":h>0?" t":dw>=5?" fs":""}">${d}${!fuera&&h>0?`<small>${fmtH(h)}</small>`:""}</div>`; }
+    const t=evMesTxt(`${y}-${pad(m)}`);
+    return `<div class="ecal"><h3><span>${t}</span><small>${dm} ${dm===1?"día":"días"} · ${fmtH(hm)}</small></h3><div class="eg">${["L","M","X","J","V","S","D"].map(w=>`<div class="ew">${w}</div>`).join("")}${celdas}</div></div>`; }).join("");
+  return `<div class="pb"><div class="cals n${Math.min(meses.length,3)}">${cals}</div><div class="ley" style="margin:-8px 0 12px"><i></i>Día trabajado, con sus horas</div></div>`;
 }
 /* ---- Cobros (v37) ----
    Se pagan a cuenta del total, como la empresa quiera. Cada cobro cubre primero los días más antiguos que quedan por cobrar.
@@ -2261,6 +2276,17 @@ const EVINF_CSS=`.evinf{font:11px/1.35 -apple-system,BlinkMacSystemFont,"Segoe U
 .evinf .caja{margin-top:5px;border:1px solid #b5b5b5;border-radius:4px;padding:5px 7px;min-height:58px;white-space:pre-wrap;word-wrap:break-word}
 .evinf .caja .cl{display:block;font-size:8.5px;color:#777;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;white-space:normal}
 .evinf .vacio{color:#888;font-style:italic;padding:8px 2px}
+.evinf .cals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px;break-inside:avoid}
+.evinf .cals.n1{grid-template-columns:minmax(0,300px)}.evinf .cals.n2{grid-template-columns:repeat(2,minmax(0,300px))}
+.evinf .ecal{border:1px solid #c9c9c9;border-radius:6px;padding:6px 7px 7px;break-inside:avoid;page-break-inside:avoid}
+.evinf .ecal h3{font-size:11px;margin:0 0 5px;display:flex;justify-content:space-between;gap:6px}.evinf .ecal h3 small{font-weight:600;color:#555}
+.evinf .eg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.evinf .eg .ew{font-size:8px;color:#777;text-align:center;padding-bottom:1px}
+.evinf .eg .ec{height:27px;border-radius:4px;text-align:center;font-size:9.5px;line-height:1.05;padding-top:3px;background:#f2f2f2;color:#333;font-variant-numeric:tabular-nums}
+.evinf .eg .ec.fs{color:#999}
+.evinf .eg .ec.t{background:#0068a8;color:#fff;font-weight:700}.evinf .eg .ec.t small{display:block;font-size:7.5px;font-weight:600;margin-top:1px}
+.evinf .eg .ec.fu{background:transparent;color:#ccc}.evinf .eg .ec.v{background:transparent}
+.evinf .ley{font-size:8.5px;color:#666;margin-top:4px}.evinf .ley i{display:inline-block;width:9px;height:9px;border-radius:2px;background:#0068a8;vertical-align:-1px;margin-right:3px}
 .evinf .tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;break-inside:avoid}
 .evinf.sinimp .tot{grid-template-columns:repeat(2,1fr)}
 .evinf .tot div{border:1px solid #c9c9c9;border-radius:6px;padding:6px 8px}.evinf .tot span{display:block;color:#555;font-size:10px}.evinf .tot b{font-size:15px}
@@ -2287,6 +2313,7 @@ function evInformeHTML(a,b){
   <div class="pb"><h1>Parte de horas y trabajos realizados</h1><div class="sub">${rangoTxt}</div>
   <div class="cab"><div><h2>Trabajador/a</h2>${L("Nombre",p.trabNombre)}${L("DNI / NIF",p.trabNif)}${L("Contacto",p.trabTel)}</div>
     <div><h2>Empresa o cliente</h2>${L("Nombre",p.empNombre)}${L("CIF",p.empCif)}${L("Trabajo",p.concepto)}</div></div></div>
+  ${p.verCal!==false?evCalInfHTML(a,b):""}
   <div class="th pb"><span>Día</span><span>Horario · lugar</span><span class="n">Horas</span>${imp?`<span class="n">Tarifa</span><span class="n">Importe</span>`:""}</div>
   ${dias||`<div class="vacio pb">No hay días anotados en estas fechas.</div>`}
   <div class="tot pb"><div><span>Días trabajados</span><b>${r.n}</b></div><div><span>Total horas</span><b>${fmtH(r.h)}</b></div>${imp?`<div><span>Total importe${tfs.length===1?` (${evEur(tfs[0])}/h)`:""}</span><b>${evEur(r.imp)}</b></div>`:""}</div>
