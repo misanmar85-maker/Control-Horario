@@ -390,7 +390,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v40";
+const APP_VERSION = "v41";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -401,7 +401,7 @@ function lastYear(tbl,y){ const ys=Object.keys(tbl).map(Number).sort(); if(tbl[y
 const DEFAULT_PERFIL = {
   nombre:"", nivel:3, sbManual:0, brutoAnual:0, numPagas:14, varPct:0, varCumpl:100, varPago:"anual", varMes:2, varDesde:0, cpeAnios:0, pae:0, otros:0, complEnExtras:true, varConvPct:0,
   jornadaPct:100, contrato:"indefinido", irpf:15, prorrata:false, mesesExtra:[6,11],
-  heModo:"descanso", heRecargo:0, teleEur:1.07, teleDias:2, teleIRPF:true,
+  heModo:"descanso", heRecargo:0, teleEur:1.07, teleDias:2, telePagado:false, teleIRPF:true,
   horasDia:{0:0,1:8.5,2:8.5,3:8.5,4:8.5,5:6.5,6:0},
   veranoOn:true, veranoMeses:[7,8], horasVerano:{0:0,1:6.5,2:6.5,3:6.5,4:6.5,5:6.5,6:0},
   pausaDef:60, pausaMin:30, autoSalida:true, flexDesde:"07:00", entradaHab:"08:30",
@@ -665,7 +665,8 @@ function nominaMes(y,m){
   if(nm.teleDias!==undefined && nm.teleDias!==""){ teleDias=Number(nm.teleDias); teleSrc="manual"; }
   else if(ymThis<ymNow){ teleDias=Math.max(h.tele,h.telePlan); teleSrc="registrado"; }
   else { teleDias=Math.max(h.telePlan,h.teleObj); teleSrc = h.telePlan>=h.teleObj && h.telePlan>0 ? "planificado" : "previsto "+num(Number(p.teleDias)||0,0)+" días/semana"; }
-  const tele = teleDias*(Number(p.teleEur)||0)*pct;
+  const telePosible = teleDias*(Number(p.teleEur)||0)*pct; // v41: solo se suma si en Ajustes o en Nómina se marca que la empresa lo paga
+  const tele = p.telePagado ? telePosible : 0;
   const sbM=r2(sb*fM), mejoraM=r2(mejora*fM), cpeM=r2(cpe*fM), paeM=r2(pae*fM), otrosM=r2(otros*fM), smiM=r2(complSMI*fM);
   const fijosMes = r2(sbM+mejoraM+cpeM+paeM+otrosM+smiM);
   const bruto = fijosMes+prorrata+paga+heImporte+variable+varObj+varConv+km+dietas+tele;
@@ -684,7 +685,7 @@ function nominaMes(y,m){
   const irpfPct = (nm.irpfPct!==undefined && nm.irpfPct!=="") ? Number(nm.irpfPct) : (Number(p.irpf)||0);
   const irpf = r2(sujeto*irpfPct/100);
   const neto = bruto-ssTot-irpf;
-  return {irpfPct,fM,fPaga,y:ty,varConv,varConvAnual,teleSrc,varAnual,varProg,varObj,varSrc,fijoAnualRef,ba,nP,nEx,mejora:mejoraM,mejoraU:mejora,sbU:sb,cpeU:cpe,paeU:pae,otrosU:otros,complSMIU:complSMI,fMx,pg,remMes,prorrBase,sbConv,sb:sbM,cpe:cpeM,pae:paeM,otros:otrosM,complSMI:smiM,fijos,extraUnit,anual:fijos*12+extraUnit*nEx,prorrata,paga,extraMes,heHoras,heImporte,precioHora,variable,km,kmExceso,dietas,teleDias,tele,bruto,baseCC,baseAT,ss,ssTot,meiT,sujeto,irpf,neto,warn,nm,h};
+  return {irpfPct,fM,fPaga,y:ty,varConv,varConvAnual,teleSrc,varAnual,varProg,varObj,varSrc,fijoAnualRef,ba,nP,nEx,mejora:mejoraM,mejoraU:mejora,sbU:sb,cpeU:cpe,paeU:pae,otrosU:otros,complSMIU:complSMI,fMx,pg,remMes,prorrBase,sbConv,sb:sbM,cpe:cpeM,pae:paeM,otros:otrosM,complSMI:smiM,fijos,extraUnit,anual:fijos*12+extraUnit*nEx,prorrata,paga,extraMes,heHoras,heImporte,precioHora,variable,km,kmExceso,dietas,teleDias,tele,telePosible,bruto,baseCC,baseAT,ss,ssTot,meiT,sujeto,irpf,neto,warn,nm,h};
 }
 
 /* Fracción del periodo [ini, fin] (fechas "AAAA-MM-DD", inclusive) en la que hay relación laboral */
@@ -1344,6 +1345,7 @@ function vNomina(){
     ${n.km?L("Kilometraje",eur(n.km)):""}
     ${n.dietas?L("Dietas y comidas",eur(n.dietas)):""}
     ${L("Total devengado",eur(n.bruto),"tot")}
+    ${n.telePosible?`<label class="check"><input type="checkbox" data-p="telePagado" ${p.telePagado?"checked":""}> Incluir la compensación por teletrabajo (todos los meses)</label>${p.telePagado?"":`<div class="note" style="margin-top:2px">No está sumada. Este mes serían ${eur(n.telePosible)} brutos (${n.teleDias} días, ${n.teleSrc}).</div>`}`:""}
   </div>
   <div class="card"><h2>Deducciones</h2>
     ${L("Contingencias comunes 4,70 %",eurR(n.ss.cc))}
@@ -1364,7 +1366,7 @@ function vNomina(){
       ${L(`Retribución fija anual (${n.nP} pagas)`,eur(n.anual))}${L("Precio hora ordinaria",eur(n.precioHora))}
     </details>
   </div>
-  ${(()=>{ let b=0,nt=0,ss=0,ir=0,vr=0,tl=0,td=0,vc=0; const vs=new Set(); for(let mm=1;mm<=12;mm++){ const x=nominaMes(cur.y,mm); vc+=x.varConv; b+=x.bruto; nt+=x.neto; ss+=x.ssTot; ir+=x.irpf; vr+=x.varObj; if(x.varObj) vs.add(x.varSrc); tl+=x.tele; td+=x.teleDias; }
+  ${(()=>{ let b=0,nt=0,ss=0,ir=0,vr=0,tl=0,td=0,vc=0; const vs=new Set(); for(let mm=1;mm<=12;mm++){ const x=nominaMes(cur.y,mm); vc+=x.varConv; b+=x.bruto; nt+=x.neto; ss+=x.ssTot; ir+=x.irpf; vr+=x.varObj; if(x.varObj) vs.add(x.varSrc); tl+=x.tele; if(x.tele) td+=x.teleDias; }
     return `<div class="card"><h2>Resumen anual ${cur.y}</h2>
     <div class="kpis" style="margin-bottom:8px"><div class="kpi"><div class="l">Bruto anual</div><div class="v">${eur(b)}</div></div><div class="kpi"><div class="l">Neto anual</div><div class="v pos">${eur(nt)}</div><div class="s">≈ ${eur(nt/14)} por paga (14 pagas)</div></div></div>
     ${L("Fijo anual",eur(n.fijoAnualRef))}
@@ -1399,7 +1401,7 @@ function vNomina(){
     </div>
     <label>Notas</label><input type="text" data-nm="notas" value="${esc(nm.notas??"")}" placeholder="p. ej. atrasos, regularización IRPF…">
   </div>
-  <div class="note">Estimación orientativa. El IRPF usa el porcentaje que pones en Ajustes, sácalo de tu última nómina. La compensación por teletrabajo no cotiza a la Seguridad Social (criterio de la Tesorería, concepto «gastos de teletrabajo») y, por defecto, se le aplica IRPF (cantidad fija sin justificar gastos); puedes cambiarlo en Ajustes. Las dietas y comidas del convenio se tratan como exentas.</div>`, ["Datos de este mes","Tu nómina real"]);
+  <div class="note">Estimación orientativa. El IRPF usa el porcentaje que pones en Ajustes, sácalo de tu última nómina. La compensación por teletrabajo solo se suma si marcas la casilla; no cotiza a la Seguridad Social (criterio de la Tesorería, concepto «gastos de teletrabajo») y, por defecto, se le aplica IRPF (cantidad fija sin justificar gastos); puedes cambiarlo en Ajustes. Las dietas y comidas del convenio se tratan como exentas.</div>`, ["Datos de este mes","Tu nómina real"]);
 }
 
 /* v33: secciones desplegables en Ajustes y en Nómina (Datos de este mes, Tu nómina real). Solo cambia cómo se ven; no guarda nada (lo abierto se recuerda mientras la app está abierta). */
@@ -1506,6 +1508,8 @@ function vAjustes(){
   </div>
   ${bolsaAjustesHTML()}
   <div class="card"><h2>Teletrabajo</h2>
+    <label class="check"><input type="checkbox" data-p="telePagado" ${p.telePagado?"checked":""}> Incluir la compensación en la nómina</label>
+    <div class="note">${p.telePagado?"La compensación se suma en la nómina, el recibo y el resumen anual.":"Ahora no se suma en la nómina, el recibo ni el resumen anual. Márcalo si compruebas que tu empresa la paga."} Tus días de teletrabajo se siguen contando igual en el calendario.</div>
     <div class="grid2">
       <div><label>Teletrabajo (días por semana)</label><input type="number" min="0" max="5" step="1" inputmode="numeric" data-p="teleDias" value="${esc(p.teleDias)}"></div>
       <div><label>Compensación €/día</label><input type="number" step="0.01" inputmode="decimal" data-p="teleEur" value="${esc(p.teleEur)}"></div>
@@ -1513,7 +1517,7 @@ function vAjustes(){
     ${(()=>{ const y=now0.getFullYear(), t=resumenTele(y), dias=t.obj, pj=Math.round(Math.min(5,t.n)/5*100);
       return `<div class="row" style="margin-top:8px"><span class="k">Días de teletrabajo ${y} según calendario (${t.n} por semana)</span><span>${t.bruto}</span></div>
       ${t.vpTele?`<div class="row"><span class="k">Menos estimación por vacaciones sin marcar</span><span class="neg">−${t.vpTele}</span></div>`:""}<div class="row"><span class="k">Días de teletrabajo previstos</span><span>${dias}</span></div>
-      <div class="row"><span class="k">Compensación anual estimada</span><span>${eur(dias*(Number(p.teleEur)||0)*(Number(p.jornadaPct)||100)/100)}</span></div>
+      <div class="row"><span class="k">Compensación anual estimada${p.telePagado?"":" (no incluida en la nómina)"}</span><span>${eur(dias*(Number(p.teleEur)||0)*(Number(p.jornadaPct)||100)/100)}</span></div>
       <div class="note">${pj>=30?`${t.n} de 5 días laborables son aprox. un ${pj} % de la jornada. Eso es <b>teletrabajo regular</b> (30 % o más de la jornada en un periodo de 3 meses), así que se aplica el art. 9 del convenio.`:`Aprox. un ${pj} % de la jornada. Por debajo del 30 % (en 3 meses) no se considera teletrabajo regular según el convenio.`}</div>`; })()}
     <label class="check"><input type="checkbox" data-p="teleIRPF" ${p.teleIRPF!==false?"checked":""}> Aplicar IRPF a la compensación</label>
     <div class="note"><b>Convenio (art. 9):</b> 1 € por día de teletrabajo efectivo a jornada completa, proporcional si la jornada es menor, actualizado cada 1 de enero con el % de subida de las tablas. No se paga en vacaciones, bajas, excedencias, libranzas ni festivos. Para 2026 resultan 1,07 € (1 € × 1,03 × 1,03 × 1,0125 = 1,0742), aplicando las subidas de tablas del art. 48. El convenio no publica la cifra redondeada: confírmala en tu nómina. Además, la empresa debe facilitarte los medios (equipo) o compensarlos y puede pedir factura. El teletrabajo es voluntario, se formaliza en un acuerdo escrito y su reversión requiere preaviso de al menos 30 días.<br><b>Cotización e IRPF:</b> la Tesorería trata esta compensación como gasto excluido de la base de cotización. En el IRPF, una cantidad fija sin justificar gastos suele tributar; la app le aplica IRPF por defecto. Si tu nómina hace otra cosa, cambia la casilla.</div>
