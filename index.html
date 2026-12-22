@@ -212,6 +212,16 @@ body{box-sizing:border-box;min-height:100vh;min-height:100dvh} /* el color de fo
 .evo span.b{width:100%;background:var(--ok);border-radius:4px 4px 0 0;min-height:2px}
 .evo span.b.f{background:transparent;box-shadow:inset 0 0 0 2px var(--ok)}
 .evo em{font-style:normal;font-weight:700;color:var(--ink);font-size:11px}
+/* v42: jubilación */
+.jub{position:relative;display:flex;gap:4px;height:120px;margin-top:22px;border-bottom:1px solid var(--line)}
+.jub button{flex:1;min-width:0;height:100%;border:0;background:none;padding:0;display:flex;align-items:flex-end;justify-content:center;position:relative;cursor:pointer}
+.jub i{display:block;width:100%;max-width:26px;border-radius:4px 4px 0 0;background:var(--ok)}
+.jub i.f{background:transparent;box-shadow:inset 0 0 0 2px var(--ok)}
+.jub button.on::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:3px;border-radius:3px;background:var(--ink)}
+.jubx{display:flex;gap:4px;margin-top:8px;font-size:11px;color:var(--muted)}
+.jubx span{flex:1;min-width:0;text-align:center}.jubx span.on{color:var(--ink);font-weight:800}
+.jubsel{display:flex;justify-content:space-between;gap:10px;background:var(--bg);border-radius:14px;padding:9px 12px;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.jubsel b{white-space:nowrap}
 /* ===== v32 · estilo Tropical cálido y microinteracciones ===== */
 header{box-shadow:none}
 header h1{font-weight:800;font-size:21px}
@@ -390,7 +400,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v41";
+const APP_VERSION = "v42";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -410,7 +420,7 @@ const DEFAULT_PERFIL = {
   empNombre:"", empCif:"", empDom:"", empCcc:"", trabNombre:"", trabNif:"", trabNaf:"", trabPuesto:"", grupoCot:"",
   trabCategoria:"", centroTrab:"", atepPct:1.5, reciboSeparado:false
 };
-let S = { perfil: structuredClone(DEFAULT_PERFIL), months:{}, nominas:{} };
+let S = { perfil: structuredClone(DEFAULT_PERFIL), months:{}, nominas:{}, jubilacion:[] }; // v42: jubilacion = aportaciones ya hechas por la empresa
 let tab = "inicio"; let calMode="vac"; let calScrolled=false;
 let vacLista=false, calVista="mes", calRangeOn=false, calRangeIni=null, calUndo=null; // v25: vista del calendario, rango y deshacer
 const now0 = new Date();
@@ -448,7 +458,7 @@ function fmtH(h){ const tot=Math.round(Math.abs(Number(h)||0)*60); const s=(h<0&
 
 /* ============================ PERSISTENCIA ============================ */
 const LS_KEY = "micontrol-mediacion-v1";
-function lsLoad(){ try{ const t=localStorage.getItem(LS_KEY); if(t){ const o=JSON.parse(t); if(o.perfil&&o.perfil.horasDia&&JSON.stringify(o.perfil.horasDia)===JSON.stringify({0:0,1:8,2:8,3:8,4:8,5:7,6:0})) delete o.perfil.horasDia; S.perfil={...DEFAULT_PERFIL,...o.perfil, horasDia:{...DEFAULT_PERFIL.horasDia,...((o.perfil||{}).horasDia||{})}}; S.months=o.months||{}; S.nominas=o.nominas||{}; } }catch(e){} }
+function lsLoad(){ try{ const t=localStorage.getItem(LS_KEY); if(t){ const o=JSON.parse(t); if(o.perfil&&o.perfil.horasDia&&JSON.stringify(o.perfil.horasDia)===JSON.stringify({0:0,1:8,2:8,3:8,4:8,5:7,6:0})) delete o.perfil.horasDia; S.perfil={...DEFAULT_PERFIL,...o.perfil, horasDia:{...DEFAULT_PERFIL.horasDia,...((o.perfil||{}).horasDia||{})}}; S.months=o.months||{}; S.nominas=o.nominas||{}; S.jubilacion=jubNorm(o.jubilacion); } }catch(e){} }
 function lsSave(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
 
 function save(){ lsSave(); setStatus("Guardado en este dispositivo"); }
@@ -1376,10 +1386,8 @@ function vNomina(){
     ${L("Bruto anual estimado",eur(b),"tot")}
     ${L("Seguridad Social",eurR(ss))}${L("IRPF",eurR(ir))}
     ${L("Neto anual estimado",eur(nt),"tot")}
-    ${(()=>{ const yy=cur.y; if(yy<2026) return ""; const ya=lastYear(SB,yy-1); const base=SB[ya][Number(p.nivel)]*14*((Number(p.jornadaPct)||100)/100); const ap=base*0.015;
-      const alta=altaF()?new Date(altaF()+"T12:00:00"):null; const nuevo=alta&&alta>=new Date(2023,0,1);
-      return `<div class="row"><span class="k">Aportación de la empresa al seguro de jubilación (1,5 % del sueldo base de tabla ${yy-1})</span><span>${eur(ap)}</span></div><div class="note">No se cobra en nómina: va a un seguro colectivo (art. 67.C).${nuevo?" Como entraste en 2023 o después, la primera aportación se hace al cumplir 3 años ininterrumpidos en la empresa (y entonces se aportan todas las anualidades).":""}</div>`; })()}
     <div class="note">Suma de los 12 meses con los datos que tengas en cada uno. Para cotizar, el variable se reparte entre los 12 meses (base de cotización), aunque se cobre de una vez. Tu empresa puede liquidarlo de otra forma: compruébalo en la nómina del mes en que lo cobres.</div></div>`; })()}
+  ${jubCard()}
   <div class="card"><h2>Datos de este mes</h2>
     <div class="grid2">
       <div><label>Horas extra a cobrar</label><input type="number" step="0.25" inputmode="decimal" data-nm="heHoras" value="${esc(nm.heHoras??"")}" placeholder="0"></div>
@@ -1402,6 +1410,78 @@ function vNomina(){
     <label>Notas</label><input type="text" data-nm="notas" value="${esc(nm.notas??"")}" placeholder="p. ej. atrasos, regularización IRPF…">
   </div>
   <div class="note">Estimación orientativa. El IRPF usa el porcentaje que pones en Ajustes, sácalo de tu última nómina. La compensación por teletrabajo solo se suma si marcas la casilla; no cotiza a la Seguridad Social (criterio de la Tesorería, concepto «gastos de teletrabajo») y, por defecto, se le aplica IRPF (cantidad fija sin justificar gastos); puedes cambiarlo en Ajustes. Las dietas y comidas del convenio se tratan como exentas.</div>`, ["Datos de este mes","Tu nómina real"]);
+}
+
+/* ============================ JUBILACIÓN (v42) ============================
+   Art. 67.C: cada año, desde 2026, la empresa aporta a un seguro colectivo el 1,5 % del sueldo base de tabla del año anterior.
+   Quien entró en 2023 o después recibe la primera al cumplir 3 años ininterrumpidos en la empresa.
+   Aquí se reparte por meses lo que va generando el sueldo base (estimación): lo de un año Y se aporta en Y+1.
+   No interviene en el bruto, el neto ni las bases. S.jubilacion guarda las aportaciones reales: {id, f:fecha, imp, n:nota}. */
+const JUB_PCT=0.015, JUB_INI="2025-01"; // la aportación de 2026 se calcula con el sueldo base de 2025
+let jubVista="mes", jubSel=null;
+const jubValida = x => !!x && typeof x==="object" && !!x.id && /^\d{4}-\d{2}-\d{2}$/.test(x.f) && Number(x.imp)>0;
+function jubNorm(a){ return Array.isArray(a)?a.filter(jubValida):[]; }
+function jubMes(y,m){ // generado en el mes: 1/12 de la parte anual, proporcional en el mes de alta
+  if(ymKey(y,m)<JUB_INI) return 0;
+  const p=S.perfil, anual=(SB[lastYear(SB,y)][Number(p.nivel)]||0)*14*((Number(p.jornadaPct)||100)/100);
+  return r2(anual*JUB_PCT/12*fracCom(`${y}-${pad(m)}-01`,finMes(y,m)));
+}
+function jubAcum(y,m){ let t=0; for(let a=+JUB_INI.slice(0,4); a<=y; a++) for(let k=1; k<=(a===y?m:12); k++) t+=jubMes(a,k); return r2(t); }
+function jubTresAnios(){ const a=altaF(); return a ? dkey(new Date(+a.slice(0,4)+3,+a.slice(5,7)-1,+a.slice(8,10),12)) : ""; }
+function jubProxima(){ // próxima aportación prevista: años de sueldo que incluye e importe
+  const a=altaF(), t3=jubTresAnios(), tk=todayKey(), hoyY=+tk.slice(0,4);
+  if(a>="2023-01-01" && tk<t3){ const y=+t3.slice(0,4); return {carencia:true, f:t3, imp:jubAcum(y-1,12), de:Math.max(2025,+a.slice(0,4)), a:y-1}; }
+  const y=tk<=`${hoyY}-09-30`?hoyY:hoyY+1; return {carencia:false, f:`${y}-09-30`, imp:r2(jubAcum(y-1,12)-jubAcum(y-2,12)), de:y-1, a:y-1};
+}
+const jubFecha = f => new Date(f+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"});
+function jubCard(){
+  const alta=altaF(), ap=S.jubilacion.slice().sort((x,y)=>y.f.localeCompare(x.f)), hecho=r2(ap.reduce((t,x)=>t+Number(x.imp),0));
+  const lista=`<h3 style="font-size:14px;margin:16px 0 2px">Aportaciones hechas por la empresa</h3>
+    ${ap.length?ap.map(x=>`<div class="row" data-act="jubEdit" data-id="${esc(x.id)}" style="cursor:pointer"><span class="k"><b style="color:var(--ink)">${jubFecha(x.f)}</b>${x.n?` · ${esc(x.n)}`:""}</span><span class="pos">${eur(Number(x.imp))}</span></div>`).join(""):`<div class="note" style="margin:4px 0 0">Aún no has anotado ninguna. Hazlo cuando tengas el justificante del seguro.</div>`}
+    <button class="btn sec" style="margin-top:10px" data-act="jubNueva">+ Anotar aportación</button>`;
+  if(!alta) return `<div class="card"><h2>Jubilación</h2><div class="note" style="margin:0">Pon tu fecha de alta en Ajustes para calcular lo que vas generando.</div>${lista}</div>`;
+  const hoyYM=todayKey().slice(0,7), curK=ymKey(cur.y,cur.m), fut=curK>hoyYM, t3=jubTresAnios(), px=jubProxima(), nuevo=alta>="2023-01-01";
+  const mesTxt=(y,m)=>new Date(y,m-1,1).toLocaleDateString("es-ES",{month:"long"});
+  // Barras: acumulado a fin de cada mes del año elegido, o a fin de cada año
+  let pts=[], y0=Math.max(2025,+alta.slice(0,4));
+  if(jubVista==="mes") for(let m=1;m<=12;m++) pts.push({k:ymKey(cur.y,m), ini:"EFMAMJJASOND"[m-1], n:`${mesTxt(cur.y,m)} ${cur.y}`, sube:jubMes(cur.y,m), ac:jubAcum(cur.y,m), f:ymKey(cur.y,m)>hoyYM});
+  else { const yf=Math.max(y0+5,cur.y); y0=Math.max(y0,yf-9); for(let y=y0;y<=yf;y++) pts.push({k:String(y), ini:String(y), n:`año ${y}`, sube:r2(jubAcum(y,12)-jubAcum(y-1,12)), ac:jubAcum(y,12), f:`${y}-12`>hoyYM}); }
+  const max=Math.max(...pts.map(p=>p.ac)), sel=pts.find(p=>p.k===jubSel)||pts.find(p=>p.k===(jubVista==="mes"?curK:String(cur.y)))||pts[0];
+  const hayF=pts.some(p=>p.f&&p.ac>0);
+  return `<div class="card"><h2>Jubilación</h2>
+    <div class="note" style="margin:0 0 10px">La empresa aporta cada año a un seguro el 1,5 % de tu sueldo base de tabla del año anterior (art. 67.C). <b>No se cobra en nómina</b> ni está sumado en tu bruto o neto.</div>
+    <div class="kpis"><div class="kpi"><div class="l">Generado (estimado)</div><div class="v">${eur(jubAcum(cur.y,cur.m))}</div><div class="s">${fut?"previsto ":""}a fin de ${mesTxt(cur.y,cur.m)} · +${eur(jubMes(cur.y,cur.m))} este mes</div></div>
+    <div class="kpi"><div class="l">Ya aportado</div><div class="v">${eur(hecho)}</div><div class="s">${ap.length?`${ap.length} ${ap.length===1?"aportación anotada":"aportaciones anotadas"}`:"según lo que anotes"}</div></div></div>
+    ${nuevo?`<div class="row" style="margin-top:8px"><span class="k">${todayKey()<t3?"Cumples":"Cumpliste"} 3 años en la empresa</span><span style="white-space:nowrap">${new Date(t3+"T12:00:00").toLocaleDateString("es-ES")}</span></div>`:""}
+    <div class="row"><span class="k">${px.carencia?"Primera aportación":"Próxima aportación"} (${px.de===px.a?`por ${px.a}`:`por ${px.de}-${px.a}`})<br><small>${px.carencia?"a partir de esa fecha":`antes del ${jubFecha(px.f)}`}</small></span><span style="white-space:nowrap">≈ ${eur(px.imp)}</span></div>
+    ${px.carencia?`<div class="note">Hasta entonces es una expectativa: si dejas la empresa antes de 3 años, en general no tienes derecho a ella.</div>`:""}
+    <h3 style="font-size:14px;margin:16px 0 8px">Evolución del acumulado estimado</h3>
+    <div class="cal-mode"><button data-jubvista="mes" class="${jubVista==="mes"?"on":""}">Meses de ${cur.y}</button><button data-jubvista="anio" class="${jubVista==="anio"?"on":""}">Por años</button></div>
+    ${max>0?`<div class="jub">${pts.map(p=>`<button data-jubsel="${p.k}" class="${p===sel?"on":""}" title="${p.n}: ${eur(p.ac)}" aria-label="${p.n}: acumulado ${eur(p.ac)}"><i class="${p.f?"f":""}" style="height:${p.ac>0?Math.max(2,p.ac/max*100).toFixed(1):0}%"></i></button>`).join("")}</div>
+    <div class="jubx">${pts.map(p=>`<span class="${p===sel?"on":""}">${p.ini}</span>`).join("")}</div>
+    <div class="jubsel"><span>${sel.n.charAt(0).toUpperCase()+sel.n.slice(1)}${sel.f?" (previsto)":""}<br><span style="color:var(--muted)">+${eur(sel.sube)}</span></span><span style="text-align:right">Acumulado<br><b>${eur(sel.ac)}</b></span></div>
+    <div class="note">Toca una barra para ver su importe.${hayF?" Las barras huecas son previsión.":""}</div>
+    <details style="margin-top:6px"><summary>Ver en tabla</summary><table class="t"><tr><th>${jubVista==="mes"?"Mes":"Año"}</th><th>Aumenta</th><th>Acumulado</th></tr>${pts.map(p=>`<tr><td>${jubVista==="mes"?p.n.split(" ")[0]:p.k}${p.f?" (previsto)":""}</td><td>${eur(p.sube)}</td><td>${eur(p.ac)}</td></tr>`).join("")}</table></details>`:`<div class="note">En ${cur.y} todavía no habías entrado en la empresa.</div>`}
+    ${lista}
+    <div class="note">Estimación: la aportación es anual y aquí se reparte por meses, con tu nivel y jornada actuales. ${pts.some(p=>+p.k.slice(0,4)>lastYear(SB,9999))?`Desde ${lastYear(SB,9999)+1} usa las tablas de ${lastYear(SB,9999)}, porque aún no hay otras. `:""}No incluye la rentabilidad del seguro. Las reglas salen de resúmenes de CCOO y del Colegio de Mediadores de Madrid; el importe válido es el del justificante del seguro.</div></div>`;
+}
+function jubAbrir(id){
+  const x=S.jubilacion.find(z=>z.id===id)||null, sh=document.getElementById("sheet");
+  sh.innerHTML=`<h3>${x?"Editar aportación":"Anotar aportación"}</h3>
+    <div class="note" style="margin-top:0">Copia la fecha y el importe del justificante del seguro. No cambia tu nómina.</div>
+    <div class="grid2"><div><label>Fecha</label><input type="date" id="jbF" value="${esc(x?x.f:todayKey())}"></div><div><label>Importe (€)</label><input type="number" step="0.01" min="0" inputmode="decimal" id="jbI" value="${esc(x?x.imp:"")}"></div></div>
+    <label>Nota (opcional)</label><input type="text" id="jbN" value="${esc(x&&x.n||"")}" placeholder="p. ej. aportación de 2029">
+    <div id="jbErr" class="alert bad" style="display:none;margin:12px 0 0"></div>
+    <div class="btns" style="margin-top:14px"><button class="btn" data-act="jubGuardar" data-id="${esc(x?x.id:"")}">Guardar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>
+    ${x?`<button class="btn danger" style="margin-top:10px" data-act="jubBorrar" data-id="${esc(x.id)}">Borrar esta aportación</button>`:""}`;
+  document.getElementById("sheetbg").classList.add("on");
+}
+function jubGuardar(id){
+  const f=document.getElementById("jbF").value, imp=r2(Number(document.getElementById("jbI").value)||0), n=document.getElementById("jbN").value.trim();
+  const o={id:id||("j"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)), f, imp}; if(n) o.n=n;
+  if(!jubValida(o)){ const e=document.getElementById("jbErr"); e.textContent=imp>0?"Elige la fecha de la aportación.":"Pon el importe aportado."; e.style.display=""; return; }
+  S.jubilacion = id ? S.jubilacion.map(x=>x.id===id?o:x) : [...S.jubilacion,o];
+  save(); closeSheet();
 }
 
 /* v33: secciones desplegables en Ajustes y en Nómina (Datos de este mes, Tu nómina real). Solo cambia cómo se ven; no guarda nada (lo abierto se recuerda mientras la app está abierta). */
@@ -1598,6 +1678,8 @@ document.addEventListener("click", ev=>{
   if(b.dataset.tab){ tab=b.dataset.tab; render(); window.scrollTo(0,0); return; }
   if(b.dataset.day){ openDay(b.dataset.day); return; }
   if(b.dataset.desg){ const d=b.dataset.desg; closeSheetSilencioso(); tab="horas"; cur.y=+d.slice(0,4); cur.m=+d.slice(5,7); render(); window.scrollTo(0,0); openDay(d); return; }
+  if(b.dataset.jubvista){ jubVista=b.dataset.jubvista; jubSel=null; render(); return; }
+  if(b.dataset.jubsel){ jubSel=b.dataset.jubsel; render(); return; }
   if(b.dataset.recpart){ abrirRecibo(b.dataset.recpart); return; }
   if(b.dataset.calmode){ calMode=b.dataset.calmode; if(calMode!=="vac"){ calRangeOn=false; calRangeIni=null; } render(); return; }
   if(b.dataset.calvista){ calVista=b.dataset.calvista; calScrolled=false; render(); if(calVista==="mes") window.scrollTo(0,0); return; }
@@ -1611,7 +1693,7 @@ document.addEventListener("click", ev=>{
   if(a==="calRange"){ calRangeOn=!calRangeOn; calRangeIni=null; render(); if(calRangeOn) calMsg("Rango: toca el primer día y luego el último"); return; }
   if(a==="ocultar"){ oculto=!oculto; render(); setStatus(oculto?"Importes ocultos":"Importes visibles"); return; }
   if(a==="goInicio"){ tab="inicio"; render(); window.scrollTo(0,0); return; }
-  if(a==="hoy"){ cur={y:now0.getFullYear(), m:now0.getMonth()+1}; render(); return; }
+  if(a==="hoy"){ jubSel=null; cur={y:now0.getFullYear(), m:now0.getMonth()+1}; render(); return; }
   if(a==="recibo"){ abrirRecibo(); return; }
   if(a==="recPrint"){ try{ window.print(); }catch(e){ setStatus("Tu navegador no permite imprimir desde aquí: usa Descargar",true); } return; }
   if(a==="recDown"){ descargarPDF(); return; }
@@ -1621,6 +1703,10 @@ document.addEventListener("click", ev=>{
   if(a==="actualizar"){ setStatus("Buscando actualización…"); if(window.__buscarActualizacion) window.__buscarActualizacion(); setTimeout(()=>{ try{ caches && caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))).finally(()=>location.reload()); }catch(e){ location.reload(); } }, 1500); return; }
   if(a==="yprev"){ cur.y--; calScrolled=true; render(); window.scrollTo(0,0); return; }
   if(a==="ynext"){ cur.y++; calScrolled=true; render(); window.scrollTo(0,0); return; }
+  if(a==="jubNueva"||a==="jubEdit"){ jubAbrir(b.dataset.id||""); return; }
+  if(a==="jubGuardar"){ jubGuardar(b.dataset.id); return; }
+  if(a==="jubBorrar"){ S.jubilacion=S.jubilacion.filter(x=>x.id!==b.dataset.id); save(); closeSheet(); return; }
+  if(a==="prev"||a==="next") jubSel=null;
   if(a==="prev"){ cur.m--; if(cur.m<1){cur.m=12;cur.y--;} render(); }
   if(a==="next"){ cur.m++; if(cur.m>12){cur.m=1;cur.y++;} render(); }
   if((a==="in"||a==="out") && navigator.vibrate){ try{ navigator.vibrate(25); }catch(_){} } // v32: pequeña vibración al fichar (Android)
@@ -1732,7 +1818,7 @@ function contarDias(months){ return Object.values(months||{}).reduce((a,m)=>a+Ob
 function leerCopia(t){
   let o; try{ t=String(t||"").replace(/^﻿/,"").trim(); o=JSON.parse(t); }catch(e){ return restaurarError("El archivo no es una copia válida (no se puede leer como copia de la app)."); }
   if(!o || typeof o!=="object" || !o.perfil || typeof o.perfil!=="object") return restaurarError("El archivo no parece una copia de esta app (falta el perfil).");
-  copiaPendiente = {perfil:o.perfil, months:(o.months&&typeof o.months==="object")?o.months:{}, nominas:(o.nominas&&typeof o.nominas==="object")?o.nominas:{}, eventual:(o.eventual&&typeof o.eventual==="object"&&o.eventual.dias&&typeof o.eventual.dias==="object")?o.eventual:null, bolsa:(o.bolsa&&typeof o.bolsa==="object")?o.bolsa:null}; // v34: trabajo eventual; v36: bolsa de horas (las copias antiguas no los llevan)
+  copiaPendiente = {perfil:o.perfil, months:(o.months&&typeof o.months==="object")?o.months:{}, nominas:(o.nominas&&typeof o.nominas==="object")?o.nominas:{}, eventual:(o.eventual&&typeof o.eventual==="object"&&o.eventual.dias&&typeof o.eventual.dias==="object")?o.eventual:null, bolsa:(o.bolsa&&typeof o.bolsa==="object")?o.bolsa:null, jubilacion:jubNorm(o.jubilacion)}; // v34: trabajo eventual; v36: bolsa de horas (las copias antiguas no los llevan)
   const nd=contarDias(copiaPendiente.months), nAct=contarDias(S.months);
   const sh=document.getElementById("sheet");
   sh.innerHTML=`<h3>Restaurar copia</h3>
@@ -1759,6 +1845,8 @@ function aplicarCopia(modo){
         for(const [f,v] of Object.entries(o)){ if(dst[f]===undefined){ dst[f]=v; nomAnad++; } } }
     }
   }
+  let jubAnad=0; { const ids=new Set(S.jubilacion.map(x=>x.id)); // v42: aportaciones a jubilación que falten aquí (por su id)
+    for(const x of c.jubilacion){ if(!ids.has(x.id)){ S.jubilacion=[...S.jubilacion,x]; ids.add(x.id); jubAnad++; } } }
   let evAnad=0, evCobAnad=0; // v34: días del trabajo eventual que falten aquí (los que ya hay no se tocan)
   if(c.eventual){
     const ep=EV.perfil; if(!ep.trabNombre && (!ep.empNombre||ep.empNombre===EV_PERFIL.empNombre) && !ep.trabNif && !ep.concepto && c.eventual.perfil && typeof c.eventual.perfil==="object") EV.perfil={...EV_PERFIL,...c.eventual.perfil};
@@ -1779,7 +1867,7 @@ function aplicarCopia(modo){
   closeSheetSilencioso(); tab="inicio"; render(); window.scrollTo(0,0);
   if(!ok) return banner(`<div class="alert bad">Se ha cargado la copia, pero este navegador no ha dejado guardarla. ¿Estás en modo privado?</div>`);
   setStatus("Copia restaurada");
-  const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}${evAnad?`, ${evAnad} ${evAnad===1?"día":"días"} de AM Cargo`:""}${evCobAnad?`, ${evCobAnad} ${evCobAnad===1?"cobro":"cobros"} de AM Cargo`:""}${bAnad?`, ${bAnad} ${bAnad===1?"movimiento":"movimientos"} de la bolsa de horas`:""}. ${nuevo?"También se han copiado tus ajustes, porque este móvil no tenía.":"Tus ajustes no han cambiado."}`;
+  const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}${jubAnad?`, ${jubAnad} ${jubAnad===1?"aportación":"aportaciones"} a jubilación`:""}${evAnad?`, ${evAnad} ${evAnad===1?"día":"días"} de AM Cargo`:""}${evCobAnad?`, ${evCobAnad} ${evCobAnad===1?"cobro":"cobros"} de AM Cargo`:""}${bAnad?`, ${bAnad} ${bAnad===1?"movimiento":"movimientos"} de la bolsa de horas`:""}. ${nuevo?"También se han copiado tus ajustes, porque este móvil no tenía.":"Tus ajustes no han cambiado."}`;
   banner(`<div class="alert info">${msg}</div>`); setTimeout(()=>banner(""),12000);
 }
 function abrirDesglose(){
