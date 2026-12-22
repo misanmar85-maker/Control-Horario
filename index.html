@@ -400,7 +400,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v42";
+const APP_VERSION = "v43";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -1409,7 +1409,7 @@ function vNomina(){
     </div>
     <label>Notas</label><input type="text" data-nm="notas" value="${esc(nm.notas??"")}" placeholder="p. ej. atrasos, regularización IRPF…">
   </div>
-  <div class="note">Estimación orientativa. El IRPF usa el porcentaje que pones en Ajustes, sácalo de tu última nómina. La compensación por teletrabajo solo se suma si marcas la casilla; no cotiza a la Seguridad Social (criterio de la Tesorería, concepto «gastos de teletrabajo») y, por defecto, se le aplica IRPF (cantidad fija sin justificar gastos); puedes cambiarlo en Ajustes. Las dietas y comidas del convenio se tratan como exentas.</div>`, ["Datos de este mes","Tu nómina real"]);
+  <div class="note">Estimación orientativa. El IRPF usa el porcentaje que pones en Ajustes, sácalo de tu última nómina. La compensación por teletrabajo solo se suma si marcas la casilla; no cotiza a la Seguridad Social (criterio de la Tesorería, concepto «gastos de teletrabajo») y, por defecto, se le aplica IRPF (cantidad fija sin justificar gastos); puedes cambiarlo en Ajustes. Las dietas y comidas del convenio se tratan como exentas.</div>`, ["Jubilación","Datos de este mes","Tu nómina real"]);
 }
 
 /* ============================ JUBILACIÓN (v42) ============================
@@ -1484,7 +1484,7 @@ function jubGuardar(id){
   save(); closeSheet();
 }
 
-/* v33: secciones desplegables en Ajustes y en Nómina (Datos de este mes, Tu nómina real). Solo cambia cómo se ven; no guarda nada (lo abierto se recuerda mientras la app está abierta). */
+/* v33: secciones desplegables en Ajustes y en Nómina (Jubilación, Datos de este mes, Tu nómina real). Solo cambia cómo se ven; no guarda nada (lo abierto se recuerda mientras la app está abierta). */
 const ajAbiertos = new Set();
 function plegar(html, solo){ // solo: lista de títulos a plegar (sin lista, todas las tarjetas)
   const t=document.createElement("template"); t.innerHTML=html;
