@@ -54,9 +54,10 @@ body.oculto input[data-p=brutoAnual],body.oculto input[data-p=sbManual],body.ocu
 .mini .ml{font-size:12px;color:var(--muted)}
 .mini .mv{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini .mbar{display:flex;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
-.mini .mbar i{display:block;height:100%;flex:none;background:var(--ok)}
-.mini .mbar i.hx,.hp-b i.hx{background:#e5262b}
-.mini .mbar i.hc,.hp-b i.hc{background:var(--comp);margin-left:auto}
+.day .dbar{grid-column:1/-1;display:flex;height:5px;border-radius:3px;background:var(--line);margin-top:-2px;overflow:hidden}
+.mini .mbar i,.dbar i{display:block;height:100%;flex:none;background:var(--ok)}
+.mini .mbar i.hx,.hp-b i.hx,.dbar i.hx{background:#e5262b}
+.mini .mbar i.hc,.hp-b i.hc,.dbar i.hc{background:var(--comp);margin-left:auto}
 .mini .btn{width:auto;padding:9px 12px;font-size:14px;flex:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:0 0 12px}
 .card h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
@@ -167,7 +168,7 @@ details.fold[open] > .fold-body{animation:v32entra .3s cubic-bezier(.2,.8,.2,1) 
 .tag.comp{background:var(--comp-soft);color:var(--comp)}
 .btab{width:100%;border-collapse:collapse;font-size:13px;margin:2px 0 6px}.btab th{font-size:11px;color:var(--muted);font-weight:600;text-align:left;padding:4px 2px;border-bottom:1px solid var(--line)}.btab td{padding:6px 2px;border-bottom:1px solid var(--line)}.btab .n{text-align:right;font-variant-numeric:tabular-nums}
 .cal-mode button{padding:8px 4px}
-@media (prefers-color-scheme: dark){:root{--comp:#5b9cff;--comp-soft:#162a4a}.mini .mbar i.hx,.hp-b i.hx{background:#ff4a4a}}
+@media (prefers-color-scheme: dark){:root{--comp:#5b9cff;--comp-soft:#162a4a}.mini .mbar i.hx,.hp-b i.hx,.dbar i.hx{background:#ff4a4a}}
 .c.today{outline:2px solid var(--accent);outline-offset:1px}
 /* v38: X en los días que ya han pasado. Es un fondo encima del color del día, así no tapa el número ni la marca que tenga. */
 .mgrid .c.past,.legend i.past{--x:rgba(95,80,70,.42);background-image:linear-gradient(45deg,transparent calc(50% - 1px),var(--x) calc(50% - .5px),var(--x) calc(50% + .5px),transparent calc(50% + 1px)),linear-gradient(-45deg,transparent calc(50% - 1px),var(--x) calc(50% - .5px),var(--x) calc(50% + .5px),transparent calc(50% + 1px))}
@@ -401,7 +402,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v45";
+const APP_VERSION = "v46";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -860,6 +861,9 @@ function difDia(date,e,t){
   const a=Math.abs(m), txt=a<60?`${a}′`:fmtH(a/60);
   return `<small class="${m>0?"sexc":"sfal"}">${m>0?"+":"−"}${txt}</small>`;
 }
+function dayBar(date,e,w){ // v46: barra fina bajo cada día con horas trabajadas o compensadas, con los colores de la barra de hoy
+  const comp=compMin(date); return w>0||comp>0 ? `<div class="dbar">${horasBar(Math.round(w*60),planCerrado(date,e),comp)}</div>` : "";
+}
 function vHoras(){
   const h=horasMes(cur.y,cur.m,false), tk=todayKey();
   let rows="";
@@ -871,7 +875,7 @@ function vHoras(){
     rows += `<div class="day ${date===tk?"today":""} ${off?"off":""}" data-day="${date}">
       <div class="d">${d}<small>${DOW[dt.getDay()]}</small></div>
       <div class="info">${t!=="trabajo"&&t!=="libre"?`<span class="tag ${t}">${TIPOS.find(x=>x[0]===t)[1]}</span>`:""}${compDe(date)?`<span class="tag comp">Compensación ${compDiaCompleto(date)?"día":fmtH(compMin(date)/60)}</span>`:""}${!e&&holiday(date)?esc(holiday(date).n)+" ":""}${!e&&t==="libre_ret"?esc(libreAuto(date))+" ":""}${esc(info)}${e&&e.n?` · ${esc(e.n)}`:""}</div>
-      <div class="h">${w?fmtH(w):""}${difDia(date,e,t)}</div></div>`;
+      <div class="h">${w?fmtH(w):""}${difDia(date,e,t)}</div>${dayBar(date,e,w)}</div>`;
   }
   return `<div class="kpis" style="margin-bottom:12px">
     <div class="kpi"><div class="l">Trabajadas</div><div class="v">${fmtH(h.trab)}</div><div class="s">${h.diasTrab} días · ${h.tele} teletrabajo</div></div>
