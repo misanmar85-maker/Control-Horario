@@ -54,8 +54,9 @@ body.oculto input[data-p=brutoAnual],body.oculto input[data-p=sbManual],body.ocu
 .mini .ml{font-size:12px;color:var(--muted)}
 .mini .mv{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini .mbar{display:flex;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
-.mini .mbar i{display:block;height:100%;background:var(--accent)}
-.mini .mbar i.x{background:var(--bad)}
+.mini .mbar i{display:block;height:100%;flex:none;background:var(--ok)}
+.mini .mbar i.hx,.hp-b i.hx{background:#e5262b}
+.mini .mbar i.hc,.hp-b i.hc{background:var(--comp);margin-left:auto}
 .mini .btn{width:auto;padding:9px 12px;font-size:14px;flex:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:0 0 12px}
 .card h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
@@ -166,7 +167,7 @@ details.fold[open] > .fold-body{animation:v32entra .3s cubic-bezier(.2,.8,.2,1) 
 .tag.comp{background:var(--comp-soft);color:var(--comp)}
 .btab{width:100%;border-collapse:collapse;font-size:13px;margin:2px 0 6px}.btab th{font-size:11px;color:var(--muted);font-weight:600;text-align:left;padding:4px 2px;border-bottom:1px solid var(--line)}.btab td{padding:6px 2px;border-bottom:1px solid var(--line)}.btab .n{text-align:right;font-variant-numeric:tabular-nums}
 .cal-mode button{padding:8px 4px}
-@media (prefers-color-scheme: dark){:root{--comp:#5b9cff;--comp-soft:#162a4a}}
+@media (prefers-color-scheme: dark){:root{--comp:#5b9cff;--comp-soft:#162a4a}.mini .mbar i.hx,.hp-b i.hx{background:#ff4a4a}}
 .c.today{outline:2px solid var(--accent);outline-offset:1px}
 /* v38: X en los días que ya han pasado. Es un fondo encima del color del día, así no tapa el número ni la marca que tenga. */
 .mgrid .c.past,.legend i.past{--x:rgba(95,80,70,.42);background-image:linear-gradient(45deg,transparent calc(50% - 1px),var(--x) calc(50% - .5px),var(--x) calc(50% + .5px),transparent calc(50% + 1px)),linear-gradient(-45deg,transparent calc(50% - 1px),var(--x) calc(50% - .5px),var(--x) calc(50% + .5px),transparent calc(50% + 1px))}
@@ -237,8 +238,8 @@ header h1{font-weight:800;font-size:21px}
 #heroProg:empty{display:none}
 #heroProg{margin:-4px 0 12px}
 .hp-t{text-align:center;font-size:13px;font-weight:700;color:var(--hero-ink)}
-.hp-b{height:10px;border-radius:99px;background:rgba(255,255,255,.45);margin-top:6px;overflow:hidden}
-.hp-b i{display:block;height:100%;border-radius:99px;background:#fff;transition:width .6s ease}
+.hp-b{display:flex;height:14px;border-radius:99px;background:var(--card);border:2px solid var(--card);margin-top:6px;overflow:hidden}
+.hp-b i{display:block;height:100%;flex:none;background:var(--ok);transition:width .6s ease}
 .kpis .kpi:nth-child(4n+1){background:var(--k1)}.kpis .kpi:nth-child(4n+2){background:var(--k2)}.kpis .kpi:nth-child(4n+3){background:var(--k3)}.kpis .kpi:nth-child(4n){background:var(--k4)}
 .kpi .v{font-weight:800;font-size:25px}
 .btn{border-radius:99px;font-weight:800}
@@ -258,7 +259,7 @@ nav.tabs button.on svg{background:var(--accent-soft);border-radius:99px;padding:
 @keyframes v32sube{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 #view.anim > *{animation:v32entra .4s cubic-bezier(.2,.8,.2,1) both}
 #view.anim > *:nth-child(2){animation-delay:.05s}#view.anim > *:nth-child(3){animation-delay:.1s}#view.anim > *:nth-child(4){animation-delay:.15s}#view.anim > *:nth-child(5){animation-delay:.2s}#view.anim > *:nth-child(n+6){animation-delay:.24s}
-#view.anim .bar i,#view.anim .stack,#view.anim .mbar,#view.anim .hp-b i{transform-origin:left;animation:v32crece .8s .15s cubic-bezier(.2,.8,.2,1) both}
+#view.anim .bar i,#view.anim .stack,#view.anim .mbar,#view.anim .hp-b{transform-origin:left;animation:v32crece .8s .15s cubic-bezier(.2,.8,.2,1) both}
 .sheet-bg.on .sheet{animation:v32sube .28s cubic-bezier(.2,.8,.2,1)}
 .btn,.kpi,.c,.mini,nav.tabs button,.typepick button,.cal-mode button{transition:transform .15s ease,background-color .2s,box-shadow .2s}
 .btn:active,.c:active,.kpi:active,.mini:active,.typepick button:active{transform:scale(.96)}
@@ -400,7 +401,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v44";
+const APP_VERSION = "v45";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -738,17 +739,17 @@ function pagaDelMes(y,m){
 
 /* ============================ MINI WIDGET (v24, v28) ============================ */
 // Tarjeta compacta del fichaje de hoy, solo en la pestaña Horas.
-// La barra va en azul hasta las horas previstas; si te pasas, el exceso va en rojo, en proporción.
-function miniBar(hecho, previsto){ // minutos
-  if(previsto<=0) return hecho>0 ? `<i class="x" style="width:100%"></i>` : "";
-  if(hecho<=previsto) return `<i style="width:${Math.max(0,hecho/previsto*100).toFixed(1)}%"></i>`;
-  const tot=hecho, a=previsto/tot*100;
-  return `<i style="width:${a.toFixed(1)}%"></i><i class="x" style="width:${(100-a).toFixed(1)}%"></i>`;
+// v45: barra de horas del día. Verde hasta las horas previstas, rojo las horas de más y azul las compensadas con la bolsa.
+function horasBar(hecho, previsto, comp){ // minutos
+  const tot=Math.max(previsto, hecho+comp); if(tot<=0) return "";
+  const verde=Math.min(hecho,previsto), seg=(m,c)=>m>0?`<i class="${c}" style="width:${(m/tot*100).toFixed(1)}%"></i>`:"";
+  return seg(verde,"hv")+seg(hecho-verde,"hx")+seg(comp,"hc");
 }
+function planCerrado(date,e){ return NEUTROS.includes(tipoOf(date,e))?0:Math.round(teorDia(date)*60); } // igual que la "Diferencia" de cada día
 function miniHTML(){
-  const tk=todayKey(), e=dayEntry(tk), t=teorDia(tk), nowM=toMin(hhmm()), plan=Math.round(t*60);
+  const tk=todayKey(), e=dayEntry(tk), t=teorDia(tk), nowM=toMin(hhmm()), plan=Math.round(t*60), comp=compMin(tk);
   let label, value, bar="", btn;
-  if(!e||!e.e){ label = t>0 ? `Hoy · jornada de ${fmtH(t)}` : "Hoy · sin horas previstas"; value="Sin fichar"; btn=`<button class="btn" data-act="in">Entrada</button>`; }
+  if(!e||!e.e){ label = t>0 ? `Hoy · jornada de ${fmtH(t)}` : "Hoy · sin horas previstas"; value=compDiaCompleto(tk)?"Día compensado":"Sin fichar"; bar=horasBar(0,plan,comp); btn=`<button class="btn" data-act="in">Entrada</button>`; }
   else if(!e.s){
     const pa = esPartida(tk) ? (e.p!==undefined?Number(e.p):Number(S.perfil.pausaDef)||0) : 0;
     const sal = salidaPrevista(e,tk,pa), ini=toMin(e.e), fin=ini+plan+pa;
@@ -756,30 +757,39 @@ function miniHTML(){
     if(sal){
       if(nowM<=fin){ const q=fin-nowM; label=`Entrada ${e.e} · salida prevista`; value=`${sal} · quedan ${Math.floor(q/60)} h ${pad(q%60)} min`; }
       else { const x=nowM-fin; label=`Entrada ${e.e} · salida prevista ${sal}`; value=`+${Math.floor(x/60)} h ${pad(x%60)} min de más`; }
-      bar=miniBar(dentro, fin-ini);
-    } else { label="En jornada"; value=`Entrada ${e.e}`; bar=miniBar(dentro,0); }
+      bar=horasBar(dentro, fin-ini, comp);
+    } else { label="En jornada"; value=`Entrada ${e.e}`; bar=horasBar(dentro,0,comp); }
     btn=`<button class="btn sec" data-act="out">Salida</button>`;
   } else {
-    const w=Math.round(workedOf(e)*60), x=w-plan;
+    const w=Math.round(workedOf(e)*60), pc=planCerrado(tk,e), x=w-pc;
     label=`Jornada cerrada${e.auto?" (automática)":""}`;
     value=`${e.e}–${e.s} · ${fmtH(workedOf(e))}${x>0?` · +${fmtH(x/60)}`:""}`;
-    bar=miniBar(w,plan); btn="";
+    bar=horasBar(w,pc,comp); btn="";
   }
+  if(comp>0) label+=` · compensas ${fmtH(comp/60)}`;
   return `<div class="mini" data-act="goInicio"><div class="mt"><div class="ml">${esc(label)}</div><div class="mv${value.startsWith("+")?" neg":""}">${esc(value)}</div><div class="mbar">${bar}</div></div>${btn}</div>`;
 }
 function renderMini(){ const m=document.getElementById("mini"); if(m) m.innerHTML = (tab==="horas" && trabajo!=="eventual") ? miniHTML() : ""; }
 
 /* ============================ VISTAS ============================ */
 let lastViewKey=""; // v32
-function heroProgUpd(){ // v32: barra de jornada en curso en la tarjeta de Inicio (solo muestra, no guarda nada)
+function heroProgUpd(){ // v32: barra de jornada en la tarjeta de Inicio (solo muestra, no guarda nada). v45: también con la jornada cerrada o compensada
   const el=document.getElementById("heroProg"); if(!el) return;
-  const tk=todayKey(), e=dayEntry(tk), t=teorDia(tk);
-  if(!e||!e.e||e.s||!t){ el.innerHTML=""; return; }
-  const pa = esPartida(tk) ? (e.p!==undefined?Number(e.p):Number(S.perfil.pausaDef)||0) : 0;
-  const ini=toMin(e.e), plan=Math.round(t*60)+pa; let dentro=toMin(hhmm())-ini; if(dentro<0) dentro+=1440;
-  const pct=Math.min(100,dentro/plan*100), q=plan-dentro;
-  const txt = q>=0 ? `Llevas ${Math.floor(dentro/60)} h ${pad(dentro%60)} min · quedan ${Math.floor(q/60)} h ${pad(q%60)} min` : `Jornada cumplida · +${Math.floor(-q/60)} h ${pad(-q%60)} min`;
-  el.innerHTML=`<div class="hp-t">${txt}</div><div class="hp-b"><i style="width:${pct.toFixed(1)}%"></i></div>`;
+  const tk=todayKey(), e=dayEntry(tk), t=teorDia(tk), comp=compMin(tk), hm=m=>`${Math.floor(m/60)} h ${pad(m%60)} min`;
+  let hecho=0, plan=Math.round(t*60), txt="";
+  if(e&&e.e&&!e.s){
+    if(!t){ el.innerHTML=""; return; }
+    plan += esPartida(tk) ? (e.p!==undefined?Number(e.p):Number(S.perfil.pausaDef)||0) : 0;
+    hecho=toMin(hhmm())-toMin(e.e); if(hecho<0) hecho+=1440;
+    const q=plan-hecho; txt = q>=0 ? `Llevas ${hm(hecho)} · quedan ${hm(q)}` : `Jornada cumplida · +${hm(-q)}`;
+  } else if(e&&e.e){
+    hecho=Math.round(workedOf(e)*60); plan=planCerrado(tk,e);
+    const x=hecho-plan; txt=`Trabajado ${hm(hecho)}${x>0?` · +${hm(x)} de más`:""}`;
+  } else if(!comp){ el.innerHTML=""; return; }
+  if(comp>0) txt+=`${txt?" · ":""}${compDiaCompleto(tk)?"día compensado":"compensas"} ${hm(comp)}`;
+  txt=txt.charAt(0).toUpperCase()+txt.slice(1);
+  const html=`<div class="hp-t">${txt}</div><div class="hp-b">${horasBar(hecho,plan,comp)}</div>`;
+  if(el._html!==html){ el._html=html; el.innerHTML=html; } // sin cambios no se repinta, para no repetir la animación
 }
 function render(){
   jobSwUpd(); if(trabajo==="eventual") return renderEv(); // v34: el trabajo eventual tiene sus propias pantallas
