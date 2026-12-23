@@ -400,7 +400,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v43";
+const APP_VERSION = "v44";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -2221,7 +2221,7 @@ function evVInforme(){
     <div class="row"><span class="k">Horas</span><span>${fmtH(r.h)}</span></div>
     ${p.verImporte!==false?`<div class="row tot"><span class="k">Importe</span><span>${eur(r.imp)}</span></div>`:""}
     ${faltan.length?`<div class="alert info" style="margin:10px 0 0">Faltan ${faltan.join(" y ")} para la cabecera del informe. Puedes rellenarlos en <b>Ajustes</b> o escribirlos a mano en el papel.</div>`:""}
-    <div class="btns" style="margin-top:12px"><button class="btn" data-ev="infPrint">Imprimir / PDF</button><button class="btn sec" data-ev="infDown">Descargar PDF</button></div>
+    <div class="btns" style="margin-top:12px"><button class="btn" data-ev="infPrint">Imprimir / PDF</button><button class="btn sec" data-ev="infDown">Descargar o compartir PDF</button></div>
   </div>
   <div class="evprev"><div style="min-width:640px"><style>${EVINF_CSS}</style>${evInformeHTML(evInf.a,evInf.b)}</div></div>`;
 }
@@ -2414,6 +2414,22 @@ function evInformeHTML(a,b){
   <div class="pie pb">Horas = salida − entrada de cada tramo${imp?"; importe = horas × tarifa de cada día":""}. Documento generado el ${new Date().toLocaleDateString("es-ES")} con Mi control ${APP_VERSION}.</div></div>`;
 }
 function evNombrePDF(){ return `parte-horas-am-cargo-${evInf.a}_${evInf.b}.pdf`; }
+/* v44: el informe se entrega como archivo PDF. En el móvil se comparte con el menú del sistema (WhatsApp, Mail, Archivos…) como un PDF de verdad. */
+let evPdf=null;
+function evPdfFile(){ return evPdf ? new File([evPdf.blob], evPdf.name, {type:"application/pdf"}) : null; }
+function evPuedeCompartir(){ try{ const f=evPdfFile(); return !!(f && navigator.canShare && navigator.share && navigator.canShare({files:[f]})); }catch(e){ return false; } }
+function evPdfGuardar(){ if(!evPdf) return; const u=URL.createObjectURL(evPdf.blob), l=document.createElement("a"); l.href=u; l.download=evPdf.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); setStatus("PDF descargado"); }
+function evPdfListo(blob, name){
+  evPdf={blob, name};
+  if(!evPuedeCompartir()){ evPdfGuardar(); return; }
+  const sh=document.getElementById("sheet");
+  sh.innerHTML=`<h3>Informe listo</h3><div class="note" style="margin-top:0">${esc(name)}</div>
+    <button class="btn" style="margin-top:12px" data-ev="pdfShare">Compartir PDF</button>
+    <button class="btn sec" style="margin-top:10px" data-ev="pdfSave">Guardar en el dispositivo</button>
+    <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>
+    <div class="note">“Compartir PDF” envía el archivo PDF (por WhatsApp, Mail, Archivos…), no un enlace.</div>`;
+  document.getElementById("sheetbg").classList.add("on"); setStatus("PDF listo");
+}
 async function evDescargarPDF(){
   setStatus("Generando PDF…");
   try{ await cargarPDFlib(); }catch(e){ setStatus("Para generar el PDF hace falta conexión a internet. Prueba con Imprimir / PDF.",true); return; }
@@ -2435,7 +2451,7 @@ async function evDescargarPDF(){
       const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(canvas,0,Math.round(s*sc),canvas.width,c.height,0,0,canvas.width,c.height);
       pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",10,10,190,(e-s)*190/W);
       if(pages.length>1){ pdf.setFontSize(8); pdf.setTextColor(120); pdf.text(`Página ${i+1} de ${pages.length}`,200,290,{align:"right"}); } });
-    pdf.save(evNombrePDF());
+    evPdfListo(pdf.output("blob"), evNombrePDF());
     setStatus("PDF descargado");
   }catch(e){ setStatus("No se pudo generar el PDF. Prueba con Imprimir / PDF.",true); }
   finally{ cont.remove(); }
@@ -2474,6 +2490,8 @@ document.addEventListener("click", ev=>{
     render(); return; }
   if(e2==="infPrint"){ document.getElementById("printArea").innerHTML=`<style>${EVINF_CSS}</style>${evInformeHTML(evInf.a,evInf.b)}`; try{ window.print(); }catch(_){ setStatus("Tu navegador no permite imprimir desde aquí: usa Descargar PDF",true); } return; }
   if(e2==="infDown"){ evDescargarPDF(); return; }
+  if(e2==="pdfShare"){ const f=evPdfFile(); if(f) navigator.share({files:[f], title:evPdf.name}).then(()=>setStatus("PDF compartido")).catch(err=>{ if(err&&err.name!=="AbortError") setStatus("No se pudo compartir: usa Guardar en el dispositivo",true); }); return; }
+  if(e2==="pdfSave"){ evPdfGuardar(); return; }
 }, true);
 document.addEventListener("change", ev=>{
   const el=ev.target; if(trabajo!=="eventual") return;
