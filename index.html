@@ -114,7 +114,10 @@ nav.tabs button svg{width:22px;height:22px}
 nav.tabs button.on{color:var(--accent)}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:20;align-items:flex-end;justify-content:center}
 .sheet-bg.on{display:flex}
-.sheet{background:var(--card);width:100%;max-width:540px;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet{background:var(--card);width:100%;max-width:540px;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.fija{position:fixed;left:0;right:0;overflow:hidden}
+.sheet-x{position:sticky;top:0;float:right;z-index:3;width:36px;height:36px;margin:-4px -4px 4px 10px;padding:0;border:0;border-radius:50%;background:var(--line);color:var(--ink);font-size:16px;font-weight:700;line-height:36px;cursor:pointer}
+body.fija .toast{z-index:21}
 .sheet h3{margin:0 0 4px;font-size:17px}
 .typepick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .typepick button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:7px 11px;font-size:13px;font-weight:600}
@@ -298,7 +301,7 @@ body.ev header h1{white-space:nowrap}
 
 #printArea{display:none}
 @media print{
-  body{padding:0!important;background:#fff!important}
+  body{padding:0!important;background:#fff!important;position:static!important;overflow:visible!important}
   body > *:not(#printArea){display:none!important}
   #printArea{display:block!important}
   @page{size:A4;margin:12mm}
@@ -402,7 +405,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v46";
+const APP_VERSION = "v47";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -464,7 +467,8 @@ function lsLoad(){ try{ const t=localStorage.getItem(LS_KEY); if(t){ const o=JSO
 function lsSave(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
 
 function save(){ lsSave(); setStatus("Guardado en este dispositivo"); }
-function setStatus(t,bad){ const el=document.getElementById("status"); el.textContent=t; el.style.color=bad?"var(--bad)":""; }
+function setStatus(t,bad){ const el=document.getElementById("status"); el.textContent=t; el.style.color=bad?"var(--bad)":"";
+  if(document.body.classList.contains("fija") && (bad||/PDF/.test(t))) toast(t,bad); } // v47: con una ventana abierta esta línea queda tapada; los errores y el PDF se avisan por encima
 async function initStore(){
   mode="local"; lsLoad(); autoClose(); render();
   try{ if(navigator.storage && navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
@@ -1299,7 +1303,7 @@ function abrirInforme(){
     <div class="btns" style="margin:10px 0"><button class="btn" data-act="infPrint">Imprimir / PDF</button><button class="btn sec" data-act="infDown">Descargar PDF</button></div>
     <div style="overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff"><div style="min-width:640px"><style>${INF_CSS}</style>${html}</div></div>
     <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`;
-  document.getElementById("sheetbg").classList.add("on");
+  openSheet();
 }
 async function descargarInforme(){
   setStatus("Generando PDF…");
@@ -1334,7 +1338,7 @@ function abrirRecibo(part){
     <div class="btns" style="margin:10px 0"><button class="btn" data-act="recPrint">Imprimir / PDF</button><button class="btn sec" data-act="recDown">Descargar PDF</button></div>
     <div style="overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff"><style>${RECIBO_CSS}</style>${html}</div>
     <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`;
-  document.getElementById("sheetbg").classList.add("on");
+  openSheet();
 }
 function vNomina(){
   const n=nominaMes(cur.y,cur.m), p=S.perfil, nm=n.nm, h=n.h;
@@ -1488,7 +1492,7 @@ function jubAbrir(id){
     <div id="jbErr" class="alert bad" style="display:none;margin:12px 0 0"></div>
     <div class="btns" style="margin-top:14px"><button class="btn" data-act="jubGuardar" data-id="${esc(x?x.id:"")}">Guardar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>
     ${x?`<button class="btn danger" style="margin-top:10px" data-act="jubBorrar" data-id="${esc(x.id)}">Borrar esta aportación</button>`:""}`;
-  document.getElementById("sheetbg").classList.add("on");
+  openSheet();
 }
 function jubGuardar(id){
   const f=document.getElementById("jbF").value, imp=r2(Number(document.getElementById("jbI").value)||0), n=document.getElementById("jbN").value.trim();
@@ -1675,10 +1679,20 @@ function openDay(date){
     <button class="btn danger" style="margin-top:10px" data-act="dayDel" data-d="${date}">Borrar registro del día</button>`;
   sh.dataset.t=t;
   toggleHrs(t);
-  document.getElementById("sheetbg").classList.add("on");
+  openSheet();
 }
 function toggleHrs(t){ document.getElementById("hrs").style.display = NEUTROS.includes(t)&&t!=="libre" ? "none":"block"; }
-function closeSheet(){ document.getElementById("sheetbg").classList.remove("on"); render(); }
+/* v47: con una ventana abierta, la página de detrás queda fija. Antes el gesto de deslizar podía mover la página
+   en lugar de la ventana (sobre todo en iPhone) y parecía bloqueada. Además, cada ventana se abre por arriba y lleva una ✕ siempre visible. */
+let sheetY=null; // posición de la página al abrir la ventana; null = cerrada
+function openSheet(){
+  const sh=document.getElementById("sheet"), nueva=sheetY===null;
+  if(nueva){ sheetY=window.scrollY; document.body.style.top=-sheetY+"px"; document.body.classList.add("fija"); }
+  sh.insertAdjacentHTML("afterbegin",`<button class="sheet-x" data-act="dayClose" aria-label="Cerrar">✕</button>`);
+  document.getElementById("sheetbg").classList.add("on");
+  if(nueva) sh.scrollTop=0;
+}
+function closeSheet(){ closeSheetSilencioso(); render(); }
 
 function setDay(date, obj){
   const k=date.slice(0,7), md=monthDoc(+k.slice(0,4),+k.slice(5,7));
@@ -1755,8 +1769,8 @@ document.addEventListener("click", ev=>{
 });
 /* ---- Calendario: avisos visibles, deshacer y rango (v25) ---- */
 let toastT=null;
-function calMsg(t,bad,conDeshacer){
-  setStatus(t,bad);
+function calMsg(t,bad,conDeshacer){ setStatus(t,bad); toast(t,bad,conDeshacer); }
+function toast(t,bad,conDeshacer){
   const el=document.getElementById("toast"); if(!el) return;
   el.innerHTML=`<span>${esc(t)}</span>${conDeshacer&&calUndo?`<button data-act="calUndo">Deshacer</button>`:""}`;
   el.classList.toggle("bad",!!bad); el.classList.add("on");
@@ -1822,11 +1836,15 @@ function calTap(date){
   calUndo=calSnap([date]);
   setDay(date,{t:"vacaciones"}); render(); calMsg("Vacaciones: "+new Date(date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"}),false,true);
 }
-function openText(txt){ const sh=document.getElementById("sheet"); sh.innerHTML=`<h3>Copia de seguridad</h3><div class="note">Selecciona y copia este texto.</div><textarea rows="8" readonly>${esc(txt)}</textarea><button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`; document.getElementById("sheetbg").classList.add("on"); }
+function openText(txt){ const sh=document.getElementById("sheet"); sh.innerHTML=`<h3>Copia de seguridad</h3><div class="note">Selecciona y copia este texto.</div><textarea rows="8" readonly>${esc(txt)}</textarea><button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`; openSheet(); }
 /* ---- Restaurar copia: añadir solo registros (sin tocar ajustes) o sustituir todo ---- */
 let copiaPendiente = null;
 function restaurarError(msg){ setStatus(msg,true); closeSheetSilencioso(); banner(`<div class="alert bad">${esc(msg)} Tus datos actuales no se han tocado.</div>`); window.scrollTo(0,0); }
-function closeSheetSilencioso(){ const bg=document.getElementById("sheetbg"); if(bg) bg.classList.remove("on"); }
+function closeSheetSilencioso(){
+  document.getElementById("sheetbg").classList.remove("on");
+  if(sheetY===null) return;
+  const y=sheetY; sheetY=null; document.body.classList.remove("fija"); document.body.style.top=""; window.scrollTo(0,y);
+}
 function perfilVacio(){ const p=S.perfil; return !p.fechaAlta && !p.fechaAntiguedad && !Number(p.brutoAnual) && !p.trabNombre && !p.empNombre; }
 function contarDias(months){ return Object.values(months||{}).reduce((a,m)=>a+Object.keys((m&&m.dias)||{}).length,0); }
 function leerCopia(t){
@@ -1840,7 +1858,7 @@ function leerCopia(t){
     <button class="btn" style="margin-top:10px;width:100%" data-act="restAnadir">Añadir mis registros</button>
     <div class="note">Añade los fichajes, vacaciones y datos de nómina de la copia que falten aquí. <b>No cambia tus ajustes</b> (IRPF, datos del recibo, pagas…). Si un día está en los dos sitios, se queda el de este móvil.${perfilVacio()?" Como este móvil aún no tiene tus ajustes, también se copiarán los de la copia.":""}</div>
     <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cancelar</button>`;
-  document.getElementById("sheetbg").classList.add("on");
+  openSheet();
 }
 function aplicarCopia(modo){
   const c=copiaPendiente; if(!c) return; copiaPendiente=null;
@@ -1905,9 +1923,9 @@ function abrirDesglose(){
     ${Math.abs(tot-h.saldo)>0.01?`<div class="alert warn">El total no coincide con el saldo (${sg(h.saldo)}). Avísame.</div>`:""}
     ${abierto?`<div class="note">El ${+abierto.slice(8,10)} tiene entrada sin salida: ese día aún no cuenta en el saldo.</div>`:""}
     <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`;
-  document.getElementById("sheetbg").classList.add("on");
+  openSheet();
 }
-function openImport(){ const sh=document.getElementById("sheet"); sh.innerHTML=`<h3>Restaurar datos</h3><div class="note">Pega una copia de seguridad. Después podrás elegir cómo restaurarla.</div><textarea id="impTxt" rows="8"></textarea><div class="btns" style="margin-top:10px"><button class="btn" data-act="doImport">Restaurar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>`; document.getElementById("sheetbg").classList.add("on"); }
+function openImport(){ const sh=document.getElementById("sheet"); sh.innerHTML=`<h3>Restaurar datos</h3><div class="note">Pega una copia de seguridad. Después podrás elegir cómo restaurarla.</div><textarea id="impTxt" rows="8"></textarea><div class="btns" style="margin-top:10px"><button class="btn" data-act="doImport">Restaurar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>`; openSheet(); }
 document.getElementById("sheetbg").addEventListener("click",ev=>{ if(ev.target.id==="sheetbg") closeSheet(); });
 
 document.addEventListener("change", ev=>{
@@ -2068,7 +2086,7 @@ function openComp(date){
     <div class="btns" style="margin-top:14px"><button class="btn" data-act="bcSave" data-d="${date}">Guardar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>
     ${compDe(date)?`<button class="btn danger" style="margin-top:10px" data-act="bcDel" data-d="${date}">Quitar compensación</button>`:""}`;
   sh.dataset.bc=tipo;
-  document.getElementById("sheetbg").classList.add("on");
+  openSheet();
 }
 function bolsaTap(date){
   const e=dayEntry(date), t=tipoOf(date,e), f=new Date(date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"});
@@ -2308,7 +2326,7 @@ function evOpenCobro(id){
     <label>Nota (opcional)</label><input type="text" id="ecN" value="${esc(c&&c.n||"")}" placeholder="p. ej. transferencia, efectivo">
     <div class="btns" style="margin-top:14px"><button class="btn" data-ev="cobSave" data-id="${esc(c?c.id:"")}">Guardar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>
     ${c?`<button class="btn danger" style="margin-top:10px" data-ev="cobDel" data-id="${esc(c.id)}">Borrar este cobro</button>`:""}`;
-  document.getElementById("sheetbg").classList.add("on");
+  openSheet();
 }
 function evGuardarCobro(id){
   const f=document.getElementById("ecF").value, imp=r2(Number(document.getElementById("ecI").value)||0), n=document.getElementById("ecN").value.trim();
@@ -2348,7 +2366,7 @@ function evOpenDay(date, nuevo){
     <label>Tareas realizadas</label><textarea id="evT" class="evtareas" rows="6" placeholder="Qué has hecho este día">${esc(d.tareas||"")}</textarea>
     <div class="btns" style="margin-top:14px"><button class="btn" data-ev="daySave" data-d="${esc(date)}" data-nuevo="${nuevo?1:""}">Guardar</button><button class="btn ghost" data-act="dayClose">Cancelar</button></div>
     ${EV.dias[date]&&!nuevo?`<button class="btn danger" style="margin-top:10px" data-ev="dayDel" data-d="${esc(date)}">Borrar este día</button>`:""}`;
-  document.getElementById("sheetbg").classList.add("on");
+  openSheet();
 }
 function evGuardarDia(b){
   const nuevo=!!b.dataset.nuevo, date=nuevo?(document.getElementById("evF").value||""):b.dataset.d;
@@ -2442,7 +2460,7 @@ function evPdfListo(blob, name){
     <button class="btn sec" style="margin-top:10px" data-ev="pdfSave">Guardar en el dispositivo</button>
     <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>
     <div class="note">“Compartir PDF” envía el archivo PDF (por WhatsApp, Mail, Archivos…), no un enlace.</div>`;
-  document.getElementById("sheetbg").classList.add("on"); setStatus("PDF listo");
+  openSheet(); setStatus("PDF listo");
 }
 async function evDescargarPDF(){
   setStatus("Generando PDF…");
