@@ -405,7 +405,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v49";
+const APP_VERSION = "v50";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -586,17 +586,18 @@ function antiguedadAnios(y){ // años cumplidos a 31/12 del año y
   const f=S.perfil.fechaAntiguedad||S.perfil.fechaAlta; if(!f) return null;
   const a=new Date(f+"T12:00:00"); return y - a.getFullYear() - ((12<a.getMonth()+1)?1:0);
 }
+// v50: las vacaciones van siempre en días completos (0,5 o más hacia arriba). Se redondea una sola vez, al calcular
+// los días que corresponden; lo pendiente se resta ya sobre días completos, así que las cifras siempre cuadran.
+const diasEnteros = n => Math.round(Math.round(n*1e6)/1e6);
 function vacaciones(y){
   const p=S.perfil; const bA=(p.vacBaseAnio||{})[y]; let base=(bA!==undefined&&bA!=="")?Number(bA):(Number(p.vacBase)||25), extra=0; const ant=antiguedadAnios(y); // v26: días del año concreto, si los hay
   if(ant!==null && p.vacAntig!==false){ if(ant>=20) extra++; if(ant>=30) extra++; }
-  let derecho=base+extra, prop=1;
-  if(altaF()){ const a=new Date(altaF()+"T12:00:00"); if(a.getFullYear()===y){ const ini=new Date(y,0,1), fin=new Date(y,11,31); prop=((fin-a)/86400000+1)/((fin-ini)/86400000+1); } else if(a.getFullYear()>y) prop=0; }
-  derecho = Math.round(derecho*prop*10)/10;
+  const prop=fracServicio(`${y}-01-01`,`${y}-12-31`), derecho=diasEnteros((base+extra)*prop);
   let usadas=0; const fechas=[];
   for(let m=1;m<=12;m++){ const md=S.months[ymKey(y,m)]; if(!md) continue;
     for(const [date,e] of Object.entries(md.dias)){ if(e.t==="vacaciones" && teorDia(date)>0){ usadas++; fechas.push(date);} } }
   fechas.sort();
-  const aA=(p.vacAntAnio||{})[y]; const anterior = (aA!==undefined&&aA!=="")?(Number(aA)||0):(Number(p.vacAnterior)||0);
+  const aA=(p.vacAntAnio||{})[y]; const anterior = diasEnteros((aA!==undefined&&aA!=="")?(Number(aA)||0):(Number(p.vacAnterior)||0));
   const libres=[];
   if(p.dias2431){ ["12-24","12-31"].forEach(md=>{ const d=`${y}-${md}`; libres.push({n:md==="12-24"?"24 de diciembre":"31 de diciembre", d, ok:teorDia(d)>0}); }); }
   if(p.cumple){ const d0=`${y}-${p.cumple.slice(5)}`, cd=cumpleDia(y); libres.unshift({n:"Cumpleaños", d:cd||d0, ok:!!cd, alt:!!(p.cumpleAlt||{})[y]}); }
@@ -853,7 +854,7 @@ function vInicio(){
   <div class="kpis">
     <div class="kpi"><div class="l">Horas del mes</div><div class="v">${fmtH(h.trab)}</div><div class="s">de ${fmtH(h.teor)} teóricas</div></div>
     <div class="kpi" data-act="desglose" style="cursor:pointer"><div class="l">Saldo del mes <span style="opacity:.6">›</span></div><div class="v ${saldoCls(h.saldo)}">${h.saldo>=0?"+":""}${fmtH(h.saldo)}</div><div class="s">${h.sinReg?h.sinReg+" días laborables sin registrar":(h.saldo>0?"posibles horas extra":"en los días registrados")} · toca para ver el detalle</div></div>
-    <div class="kpi"><div class="l">Vacaciones ${cur.y}</div><div class="v">${num(va.pend,va.pend%1?1:0)} d</div><div class="s">pendientes de ${num(va.derecho+va.anterior,(va.derecho+va.anterior)%1?1:0)}</div></div>
+    <div class="kpi"><div class="l">Vacaciones ${cur.y}</div><div class="v">${num(va.pend,0)} d</div><div class="s">pendientes de ${num(va.derecho+va.anterior,0)}</div></div>
     <div class="kpi"><div class="l">Neto estimado</div><div class="v">${eur(n.neto)}</div><div class="s">${n.extraMes?"incluye paga extra":"bruto "+eur(n.bruto)}</div></div>
   </div>
   ${bolsaCardHTML(true)}
@@ -910,7 +911,7 @@ function resumenTele(y){
   for(let m=1;m<=12;m++){ const hm=horasMes(y,m,false); let u=0,f=0;
     const md=S.months[ymKey(y,m)]; if(md) for(const [d,e] of Object.entries(md.dias)){ if(e.t==="teletrabajo" && teorDia(d)>0){ if(d<=tk) u++; else f++; } }
     ef+=hm.efect; usados+=u; plan+=f; bruto+=hm.teleObj; meses.push({ef:hm.efect, obj:hm.teleObj, u, f}); }
-  const vp=Math.max(0, Math.round(vacaciones(y).pend)); // vacaciones aún sin marcar: aprox. n/5 de ellas habrían sido días de teletrabajo
+  const vp=Math.max(0, vacaciones(y).pend); // vacaciones aún sin marcar: aprox. n/5 de ellas habrían sido días de teletrabajo
   const vpTele=Math.round(vp*Math.min(n,5)/5);
   const obj=Math.max(0,bruto-vpTele);
   return {n, pct:n, ef, vp, vpTele, bruto, obj, usados, plan, quedan:obj-usados-plan, meses};
@@ -1011,10 +1012,10 @@ function vCalendario(){
     <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
       <div><div class="l note" style="margin:0">Disfrutadas</div><div style="font-size:22px;font-weight:700">${pasadas}</div></div>
       <div><div class="l note" style="margin:0">Planificadas</div><div style="font-size:22px;font-weight:700">${futuras}</div></div>
-      <div><div class="l note" style="margin:0">Sin asignar</div><div style="font-size:22px;font-weight:700" class="${sin<0?"neg":""}">${num(sin,sin%1?1:0)}</div></div>
+      <div><div class="l note" style="margin:0">Sin asignar</div><div style="font-size:22px;font-weight:700" class="${sin<0?"neg":""}">${num(sin,0)}</div></div>
     </div>
     <div class="stack"><i style="width:${Math.min(100,pasadas/totDiv*100)}%;background:var(--ok)"></i><i style="width:${Math.min(100,futuras/totDiv*100)}%;background:var(--ok);opacity:.4"></i></div>
-    <div class="note">${num(total,total%1?1:0)} días disponibles (${va.base}${va.extra?" + "+va.extra+" por antigüedad":""}${va.anterior?" + "+num(va.anterior,va.anterior%1?1:0)+" del año anterior":""}${va.prop<1?", proporcional al alta":""}).${sin<0?` <b class="neg">Has planificado ${num(-sin,(-sin)%1?1:0)} días de más.</b>`:""}</div>
+    <div class="note">${num(total,0)} días disponibles (${va.base}${va.extra?" + "+va.extra+" por antigüedad":""}${va.anterior?" + "+num(va.anterior,0)+" del año anterior":""}${va.prop<1?", proporcional al alta":""}).${sin<0?` <b class="neg">Has planificado ${num(-sin,0)} días de más.</b>`:""}</div>
     ${avisoPer}
     <div class="evo">${porMes.map((x,i)=>`<div>${x.p+x.f?`<em>${x.p+x.f}</em>`:""}${x.f?`<span class="b f" style="height:${x.f/maxM*60}px"></span>`:""}${x.p?`<span class="b" style="height:${x.p/maxM*60}px;${x.f?"border-radius:0":""}"></span>`:""}<span>${"EFMAMJJASOND"[i]}</span></div>`).join("")}</div>
   </div>`;
@@ -1057,10 +1058,10 @@ function vVacaciones(){
     <div class="vgrupo">Planificadas · ${nFut} ${nFut===1?"día":"días"}</div>${futurosP.length?futurosP.map(fila).join(""):`<div class="note" style="margin:0 0 6px">Ninguna.</div>`}
     <div class="note">Toca un periodo para verlo en el calendario.</div>`:`<div class="note">Aún no has marcado vacaciones en ${cur.y}.</div>`}</div>`;
   const bAy=(S.perfil.vacBaseAnio||{})[cur.y], aAy=(S.perfil.vacAntAnio||{})[cur.y];
-  const prev=vacaciones(cur.y-1), sobran=Math.max(0,Math.round(prev.pend*10)/10);
+  const prev=vacaciones(cur.y-1), sobran=Math.max(0,prev.pend);
   return `<div class="kpis" style="margin-bottom:12px">
-    <div class="kpi tap ${vacLista?"abierto":""}" data-act="vacLista"><div class="l">Pendientes ${cur.y} <span class="flecha">${vacLista?"▴":"▾"}</span></div><div class="v">${num(va.pend,va.pend%1?1:0)}</div><div class="s">días laborables</div></div>
-    <div class="kpi tap ${vacLista?"abierto":""}" data-act="vacLista"><div class="l">Disfrutadas <span class="flecha">${vacLista?"▴":"▾"}</span></div><div class="v">${nPas}</div><div class="s">de ${num(va.derecho+va.anterior,(va.derecho+va.anterior)%1?1:0)}${nFut?` · ${nFut} planificadas`:""}</div></div>
+    <div class="kpi tap ${vacLista?"abierto":""}" data-act="vacLista"><div class="l">Pendientes ${cur.y} <span class="flecha">${vacLista?"▴":"▾"}</span></div><div class="v">${num(va.pend,0)}</div><div class="s">días laborables</div></div>
+    <div class="kpi tap ${vacLista?"abierto":""}" data-act="vacLista"><div class="l">Disfrutadas <span class="flecha">${vacLista?"▴":"▾"}</span></div><div class="v">${nPas}</div><div class="s">de ${num(va.derecho+va.anterior,0)}${nFut?` · ${nFut} planificadas`:""}</div></div>
   </div>
   ${lista}
   ${bolsaCardHTML(false)}
@@ -1068,14 +1069,14 @@ function vVacaciones(){
     <div class="row"><span class="k">Días de vacaciones</span><span>${va.base} días laborables</span></div>
     <div class="row"><span class="k">Adicionales por antigüedad</span><span>${va.ant===null?"indica tu antigüedad":"+"+va.extra+" ("+va.ant+" años)"}</span></div>
     ${va.prop<1?`<div class="row"><span class="k">Proporción por alta en ${cur.y}</span><span>${num(va.prop*100,1)} %</span></div>`:""}
-    <div class="row"><span class="k">Pendientes de años anteriores</span><span>${num(va.anterior,va.anterior%1?1:0)}</span></div>
-    <div class="row tot"><span class="k">Total disponible</span><span>${num(va.derecho+va.anterior,(va.derecho+va.anterior)%1?1:0)} días</span></div>
+    <div class="row"><span class="k">Pendientes de años anteriores</span><span>${num(va.anterior,0)}</span></div>
+    <div class="row tot"><span class="k">Total disponible</span><span>${num(va.derecho+va.anterior,0)} días</span></div>
     <div class="grid2" style="margin-top:10px">
       <div><label>Vacaciones ${cur.y} (días)</label><input type="number" inputmode="numeric" data-vacanio="base" data-y="${cur.y}" value="${bAy!==undefined?esc(bAy):""}" placeholder="${esc(S.perfil.vacBase)} (por defecto)"></div>
-      <div><label>Pendientes de ${cur.y-1}</label><input type="number" step="0.5" inputmode="decimal" data-vacanio="ant" data-y="${cur.y}" value="${aAy!==undefined?esc(aAy):""}" placeholder="${esc(S.perfil.vacAnterior||0)} (por defecto)"></div>
+      <div><label>Pendientes de ${cur.y-1}</label><input type="number" step="1" inputmode="numeric" data-vacanio="ant" data-y="${cur.y}" value="${aAy!==undefined?esc(aAy):""}" placeholder="${esc(S.perfil.vacAnterior||0)} (por defecto)"></div>
     </div>
-    <div class="note">Rellénalos solo si ese año es distinto: déjalos vacíos para usar los valores de Ajustes. Cambiarlos aquí no afecta a otros años.${prev.derecho>0&&sobran>0?` Según la app, en ${cur.y-1} te quedaron <b>${num(sobran,sobran%1?1:0)}</b> días sin marcar; pásalos solo si tu empresa te deja acumularlos.`:""}</div>
-    <div class="note">${S.perfil.vacAntig!==false?"Incluye +1 día al cumplir 20 años de antigüedad y +1 más al cumplir 30 (convenio). ":""}Convenio (art. 35): 25 días laborables, fraccionables hasta en 4 periodos y, salvo pacto, de al menos 3 días laborables seguidos. Si te incorporas durante el año, te corresponde la parte proporcional (el convenio no fija el redondeo). Los días de baja por IT no cuentan como vacaciones. Los ${va.base} días que has indicado son condición de tu empresa.</div>
+    <div class="note">Rellénalos solo si ese año es distinto: déjalos vacíos para usar los valores de Ajustes. Cambiarlos aquí no afecta a otros años.${prev.derecho>0&&sobran>0?` Según la app, en ${cur.y-1} te quedaron <b>${num(sobran,0)}</b> días sin marcar; pásalos solo si tu empresa te deja acumularlos.`:""}</div>
+    <div class="note">${S.perfil.vacAntig!==false?"Incluye +1 día al cumplir 20 años de antigüedad y +1 más al cumplir 30 (convenio). ":""}Convenio (art. 35): 25 días laborables, fraccionables hasta en 4 periodos y, salvo pacto, de al menos 3 días laborables seguidos. Si te incorporas durante el año, te corresponde la parte proporcional (el convenio no fija el redondeo; la app lo pone en días completos: 0,5 o más hacia arriba, menos de 0,5 hacia abajo). Los días de baja por IT no cuentan como vacaciones. Los ${va.base} días que has indicado son condición de tu empresa.</div>
   </div>
   <div class="card"><h2>Días libres retribuidos ${cur.y}</h2>
     ${va.libres.length?va.libres.map(l=>`<div class="row"><span class="k">${l.n}</span><span>${new Date(l.d+"T12:00:00").toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})} · ${l.ok?(l.alt?"fecha elegida":"libre"):"no laborable"}</span></div>`).join(""):`<div class="note">Indica tu fecha de nacimiento en Ajustes para contar el día de cumpleaños.</div>`}
@@ -1602,7 +1603,7 @@ function vAjustes(){
     <div class="note">Las horas son de trabajo efectivo, sin la comida. Con la flexibilidad cumples las mismas horas entrando antes o comiendo menos: si entras a las 7:00 y comes 30′, sales a las 16:00 de lunes a jueves. Al fichar la salida en jornada partida se aplica la comida habitual si no has indicado otra.<br><b>Convenio (art. 33):</b> 1.720 h efectivas al año, sin contar vacaciones, libranzas ni festivos. Recomienda no pasar de las 20:00 y dejar 12 h entre jornadas. Del 1 de junio al 30 de septiembre la jornada <i>puede</i> fijarse de 8:00 a 15:00, y tu empresa lo aplica en julio y agosto. Al pasar de jornada continua a partida, el convenio recomienda una pausa para comer de 1 a 2 h, y la compensación del almuerzo (mínimo 13 €) <i>puede</i> pactarse: tu flexibilidad de 30′ es un acuerdo de empresa. Además prevé reducir la jornada con <b>2 días de libranza al año</b> pactados con la empresa. Comprueba si son tu 24 y 31 de diciembre.</div>
     ${(()=>{ const y=now0.getFullYear(); const ha=horasAnio(y); const va=vacaciones(y); let vacH=0, n=0; for(let d=new Date(y,0,1); d.getFullYear()===y && n<400; d.setDate(d.getDate()+1),n++){} 
       const hd=p.horasDia, avg=[1,2,3,4,5].map(d=>Number(hd[d]||0)).reduce((a,b)=>a+b,0)/5; const est=ha.teor-Math.max(0,va.pend)*avg;
-      return `<div class="row" style="margin-top:8px"><span class="k">Horas teóricas ${y} (sin vacaciones)</span><span>${fmtH(ha.teor)}</span></div><div class="row"><span class="k">Estimado con ${num(va.derecho,va.derecho%1?1:0)} días de vacaciones</span><span>${fmtH(est)}</span></div><div class="row"><span class="k">Máximo convenio${fracServicio(`${y}-01-01`,`${y}-12-31`)<1?" (proporcional al alta)":""}</span><span>${fmtH(JORNADA_ANUAL*(Number(p.jornadaPct)||100)/100*fracServicio(`${y}-01-01`,`${y}-12-31`))}</span></div>`; })()}
+      return `<div class="row" style="margin-top:8px"><span class="k">Horas teóricas ${y} (sin vacaciones)</span><span>${fmtH(ha.teor)}</span></div><div class="row"><span class="k">Estimado con ${num(va.derecho,0)} días de vacaciones</span><span>${fmtH(est)}</span></div><div class="row"><span class="k">Máximo convenio${fracServicio(`${y}-01-01`,`${y}-12-31`)<1?" (proporcional al alta)":""}</span><span>${fmtH(JORNADA_ANUAL*(Number(p.jornadaPct)||100)/100*fracServicio(`${y}-01-01`,`${y}-12-31`))}</span></div>`; })()}
   </div>
   <div class="card"><h2>Nómina</h2>
     <div class="grid2">
@@ -1644,7 +1645,7 @@ function vAjustes(){
     <label class="check"><input type="checkbox" data-p="festivosZgz" ${p.festivosZgz!==false?"checked":""}> Usar festivos oficiales de Zaragoza capital (2026 y 2027)</label>
     <label class="check"><input type="checkbox" data-p="dias2431" ${p.dias2431?"checked":""}> 24 y 31 de diciembre libres (si son laborables)</label>
     <label class="check"><input type="checkbox" data-p="vacAntig" ${p.vacAntig!==false?"checked":""}> Sumar días adicionales por antigüedad (+1 a los 20 años, +1 a los 30)</label>
-    <label>Días pendientes del año anterior (por defecto)</label><input type="number" step="0.5" inputmode="decimal" data-p="vacAnterior" value="${esc(p.vacAnterior||"")}" placeholder="0">
+    <label>Días pendientes del año anterior (por defecto)</label><input type="number" step="1" inputmode="numeric" data-p="vacAnterior" value="${esc(p.vacAnterior||"")}" placeholder="0">
     <div class="note">Si un año tienes otros días (por ejemplo, uno más), ponlo en la pestaña <b>Vacaciones</b> de ese año: así no cambian los años anteriores.</div>
   </div>
   <div class="card"><h2>Datos para el recibo</h2>
