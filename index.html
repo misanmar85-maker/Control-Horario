@@ -405,7 +405,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v47";
+const APP_VERSION = "v49";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -811,6 +811,21 @@ function render(){
   if(tab==="calendario" && calVista==="anio" && !calScrolled){ calScrolled=true; const t=document.getElementById("mon-"+cur.m); if(t) setTimeout(()=>{ const top=t.getBoundingClientRect().top+window.scrollY-document.querySelector("header").offsetHeight-((document.querySelector(".calbar")||{}).offsetHeight||0)-8; window.scrollTo(0,Math.max(0,top)); },30); }
 }
 
+// v49: día de cobro previsto en HOMESERVE = antepenúltimo día hábil del mes. Hábil: de lunes a viernes sin festivos
+// (los oficiales de la app o los marcados a mano). Vacaciones y días libres no lo mueven, y el 31 de diciembre siempre cuenta.
+function diaCobro(y,m){
+  let quedan=3;
+  for(let d=new Date(y,m,0,12); d.getMonth()===m-1; d.setDate(d.getDate()-1)){
+    const k=dkey(d), wd=d.getDay(), fest=holiday(k)||(dayEntry(k)||{}).t==="festivo";
+    if(wd===0 || wd===6 || (fest && !k.endsWith("-12-31"))) continue;
+    if(--quedan===0) return k;
+  }
+  return null;
+}
+function avisoCobroHTML(){ // solo sale ese día, y no antes de la fecha de alta
+  const tk=todayKey(); if(tk<altaF() || diaCobro(+tk.slice(0,4),+tk.slice(5,7))!==tk) return "";
+  return `<div class="alert center" id="avisoCobro" style="background:var(--ok-soft);color:var(--ok)">💶 Hoy es el día previsto de cobro de la nómina</div>`;
+}
 function resumenAnual(y){ let b=0,nt=0,ss=0,ir=0; for(let m=1;m<=12;m++){ const x=nominaMes(y,m); b+=x.bruto; nt+=x.neto; ss+=x.ssTot; ir+=x.irpf; } return {b,nt,ss,ir}; }
 function vInicio(){
   const tk=todayKey(), e=dayEntry(tk), isCur = cur.y===now0.getFullYear() && cur.m===now0.getMonth()+1;
@@ -834,7 +849,7 @@ function vInicio(){
       ${e&&e.auto?`<div class="alert warn center" style="margin:10px 0 0">Salida fichada automáticamente a la hora prevista. Si saliste a otra hora, corrígelo en <b>Horas</b>.</div>`:""}
       <div class="note center">También puedes añadir o corregir cualquier día en <b>Horas</b>.</div></div>`;
   }
-  return `${fichaje}
+  return `${avisoCobroHTML()}${fichaje}
   <div class="kpis">
     <div class="kpi"><div class="l">Horas del mes</div><div class="v">${fmtH(h.trab)}</div><div class="s">de ${fmtH(h.teor)} teóricas</div></div>
     <div class="kpi" data-act="desglose" style="cursor:pointer"><div class="l">Saldo del mes <span style="opacity:.6">›</span></div><div class="v ${saldoCls(h.saldo)}">${h.saldo>=0?"+":""}${fmtH(h.saldo)}</div><div class="s">${h.sinReg?h.sinReg+" días laborables sin registrar":(h.saldo>0?"posibles horas extra":"en los días registrados")} · toca para ver el detalle</div></div>
@@ -1960,7 +1975,7 @@ setInterval(()=>{ const c=document.getElementById("clock"); if(c) c.textContent=
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && autoClose()) render(); });
 // v38: si la app sigue abierta al cambiar de día, repinta el calendario para tachar el día que acaba de pasar.
 let diaPintado=todayKey();
-function cambioDeDia(){ if(document.hidden || todayKey()===diaPintado || document.querySelector(".sheet-bg.on") || isTyping()) return; diaPintado=todayKey(); if((trabajo==="eventual"?evTab:tab)==="calendario") render(); }
+function cambioDeDia(){ if(document.hidden || todayKey()===diaPintado || document.querySelector(".sheet-bg.on") || isTyping()) return; diaPintado=todayKey(); if((trabajo==="eventual"?evTab:tab)==="calendario" || (trabajo!=="eventual" && tab==="inicio")) render(); } // v49: también Inicio, por el aviso de cobro
 setInterval(cambioDeDia,15000); document.addEventListener("visibilitychange",cambioDeDia);
 /* ============================ BOLSA DE HORAS (v36) ============================
    Horas de más que se acumulan y se gastan con días u horas de compensación.
