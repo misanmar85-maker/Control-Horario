@@ -296,6 +296,7 @@ body.ev{--accent:#0068a8;--accent-soft:#dcecf7;--bg:#f3f7fa;--line:#dde7ee;--ink
 }
 body.hs #view .card:has(.clock) .btns .btn.sec,body.ev #view .card:has(.clock) .btns .btn.sec{background:rgba(255,255,255,.25);color:#fff}
 body.hs #view .card:has(.clock) .alert,body.ev #view .card:has(.clock) .alert{background:rgba(255,255,255,.92);color:#2a1e17}
+body.hs #view .card:has(.clock) .alert .note,body.ev #view .card:has(.clock) .alert .note{color:#2a1e17} /* v53: el aviso de salida automática se leía en blanco sobre blanco */
 body.ev #view .card:has(.clock) label{color:#fff}
 body.hs details.fold > summary::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e7342c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
 .evtareas{min-height:96px;resize:vertical;line-height:1.4}
@@ -414,7 +415,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v52";
+const APP_VERSION = "v53";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
