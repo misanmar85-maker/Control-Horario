@@ -405,7 +405,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v50";
+const APP_VERSION = "v51";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -823,9 +823,16 @@ function diaCobro(y,m){
   }
   return null;
 }
-function avisoCobroHTML(){ // solo sale ese día, y no antes de la fecha de alta
-  const tk=todayKey(); if(tk<altaF() || diaCobro(+tk.slice(0,4),+tk.slice(5,7))!==tk) return "";
-  return `<div class="alert center" id="avisoCobro" style="background:var(--ok-soft);color:var(--ok)">💶 Hoy es el día previsto de cobro de la nómina</div>`;
+function proximoCobro(desde){ // primera fecha de cobro prevista desde ese día, incluido
+  let y=+desde.slice(0,4), m=+desde.slice(5,7);
+  for(let i=0;i<3;i++){ const k=diaCobro(y,m); if(k&&k>=desde) return k; if(++m>12){ m=1; y++; } }
+  return null;
+}
+function avisoCobroHTML(){ // v51: todos los días, la próxima fecha de cobro; el propio día, el aviso en verde
+  const tk=todayKey(), k=proximoCobro(altaF()>tk?altaF():tk); if(!k) return "";
+  if(k===tk) return `<div class="alert center" id="avisoCobro" style="background:var(--ok-soft);color:var(--ok)">💶 Hoy es el día previsto de cobro de la nómina</div>`;
+  const f=new Date(k+"T12:00:00"), dias=Math.round((f-new Date(tk+"T12:00:00"))/86400000);
+  return `<div class="note center" id="proxCobro" style="margin:0 0 10px">💶 Próximo cobro previsto: <b>${f.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}</b> · ${dias===1?"mañana":`faltan ${dias} días`}</div>`;
 }
 function resumenAnual(y){ let b=0,nt=0,ss=0,ir=0; for(let m=1;m<=12;m++){ const x=nominaMes(y,m); b+=x.bruto; nt+=x.neto; ss+=x.ssTot; ir+=x.irpf; } return {b,nt,ss,ir}; }
 function vInicio(){
