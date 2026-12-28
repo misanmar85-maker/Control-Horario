@@ -270,6 +270,11 @@ nav.tabs button.on svg{background:var(--accent-soft);border-radius:99px;padding:
 nav.tabs button:active svg{transform:scale(.85)}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* v52: nómina real línea a línea */
+.rl{display:grid;grid-template-columns:minmax(0,1fr) 78px 92px 60px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}
+.rl .n{text-align:right;font-variant-numeric:tabular-nums;font-size:12px}.rl.tot{font-weight:700}.rl.rh{color:var(--muted);font-size:12px}
+.rl input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.rl input{-moz-appearance:textfield;appearance:textfield;margin:0;padding:7px 6px;text-align:right;min-width:0;width:100%;border-radius:10px}.rdif{color:var(--warn)}
 /* v34: trabajo eventual */
 .jobsw{display:flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px;gap:3px;margin:0 0 12px}
 .jobsw button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;font-size:13px;padding:7px 10px;border-radius:99px}
@@ -362,6 +367,9 @@ body.ev header h1{white-space:nowrap}
    - SMI 2026: RD 126/2026 (1.221 €/mes x 14 = 17.094 €/año).
    - Cotización 2026: Orden PJC/297/2026 y RDL 3/2026 (base máx. 5.101,20 €;
      CC 4,70 %, MEI 0,15 %, desempleo 1,55/1,60 %, FP 0,10 % a cargo del trabajador).
+   - Cotización 2027: MEI 0,17 % a cargo del trabajador (LGSS, disp. transitoria 43.ª, y proyecto de Orden de cotización 2027 del
+     Ministerio de Inclusión, que mantiene el resto de tipos). La base máxima de 2027 sigue sin cargar: a 28/12/2026 solo consta en
+     ese proyecto (5.341,20 €), sin publicar; hasta entonces se usa la de 2026.
    ===================================================================== */
 const SB = { // sueldo base mensual por nivel (x14)
   2023:{1:2512.10,2:2084.50,3:1924.17,4:1763.84,5:1603.50,6:1336.24,7:1282.78,8:1122.44,9:1080.00},
@@ -378,7 +386,8 @@ const CPE = { // complemento por experiencia: importe mensual por año (máx. 10
 const KM = {2023:0.365,2024:0.365,2025:0.375,2026:0.38};
 const SMI_ANUAL = {2023:15120,2024:15876,2025:16576,2026:17094};
 const BASE_MAX = {2023:4495.50,2024:4720.50,2025:4909.50,2026:5101.20};
-const MEI_TRAB = {2023:0.10,2024:0.12,2025:0.13,2026:0.15};
+const MEI_TRAB = {2023:0.10,2024:0.12,2025:0.13,2026:0.15,2027:0.17};
+const MEI_EMP = {2023:0.50,2024:0.58,2025:0.67,2026:0.75,2027:0.83}; // a cargo de la empresa (solo informativo, en el recibo)
 const JORNADA_ANUAL = 1720;
 const DIETA_PERNOCTA = 36, DIETA_SIN = 15.50, COMIDA = 13;
 const KM_EXENTO = 0.26; // límite exento IRPF por km (vehículo propio)
@@ -405,7 +414,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v51";
+const APP_VERSION = "v52";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -857,7 +866,7 @@ function vInicio(){
       ${e&&e.auto?`<div class="alert warn center" style="margin:10px 0 0">Salida fichada automáticamente a la hora prevista. Si saliste a otra hora, corrígelo en <b>Horas</b>.</div>`:""}
       <div class="note center">También puedes añadir o corregir cualquier día en <b>Horas</b>.</div></div>`;
   }
-  return `${avisoCobroHTML()}${fichaje}
+  return `${avisoCobroHTML()}${avisoCopiaHTML()}${fichaje}
   <div class="kpis">
     <div class="kpi"><div class="l">Horas del mes</div><div class="v">${fmtH(h.trab)}</div><div class="s">de ${fmtH(h.teor)} teóricas</div></div>
     <div class="kpi" data-act="desglose" style="cursor:pointer"><div class="l">Saldo del mes <span style="opacity:.6">›</span></div><div class="v ${saldoCls(h.saldo)}">${h.saldo>=0?"+":""}${fmtH(h.saldo)}</div><div class="s">${h.sinReg?h.sinReg+" días laborables sin registrar":(h.saldo>0?"posibles horas extra":"en los días registrados")} · toca para ver el detalle</div></div>
@@ -909,6 +918,7 @@ function vHoras(){
     <div class="kpi"><div class="l">Saldo del mes</div><div class="v ${saldoCls(h.saldo)}">${h.saldo>=0?"+":""}${fmtH(h.saldo)}</div><div class="s">solo días registrados</div></div>
   </div>
   <button class="btn sec" style="margin-bottom:12px" data-act="informe">📄 Informe del mes (PDF)</button>
+  <button class="btn sec" style="margin-bottom:12px" data-act="anual">📄 Resumen del año ${cur.y} (PDF)</button>
   <div class="card"><h2>Días</h2><div class="days">${rows}</div>
   <div class="note">Toca un día para registrar entrada, salida, pausa o marcarlo como vacaciones, festivo, permiso o baja.</div></div>`;
 }
@@ -1050,7 +1060,7 @@ function vCalendario(){
       return `<div class="row ${pas?"pasado":""} ${esProx?"proximo":""}"><span class="k">${new Date(x.d+"T12:00:00").toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})}${esProx?` <span class="tag prox">${dias===0?"hoy":dias===1?"mañana":"en "+dias+" días"}</span>`:""}</span><span>${esc(x.h.n)} <span class="tag">${HOL_TIPO[x.h.t]}${x.h.prov?" · prov.":""}</span></span></div>`; }).join("")}
   <div class="note">En Aragón no hay festivos laborales de ámbito provincial: los "provinciales" que aparecen en algunos calendarios son días no lectivos escolares, no festivos para trabajar. Fuentes: BOE 28/10/2025, BOA 16/07/2025 y 20/11/2025 (2026); Decreto 163/2026, BOA 18/09/2026 (2027).</div></div>`:"";
 
-  return `<div class="calhead">${vistaSel}</div>${modeBar}${calHTML}${resumenVac}${bolsaCardHTML(true)}${resumenTeleHTML}${festHTML}`;
+  return `<div class="calhead">${vistaSel}</div>${modeBar}${calHTML}<button class="btn sec" style="margin:0 0 12px" data-act="calPasar">📅 Pasar fechas al calendario del móvil</button>${resumenVac}${bolsaCardHTML(true)}${resumenTeleHTML}${festHTML}`;
 }
 
 function vVacaciones(){
@@ -1201,7 +1211,7 @@ function reciboHTML(y,m,part="all"){
   if(n.ss.he) L.push([4.70, n.heImporte, "Cotización Horas Extra", null, null, n.ss.he]);
   if(n.irpf) L.push([n.irpfPct, n.sujeto, "Retención I.R.P.F.", null, null, n.irpf]);
   const desEmp = p.contrato==="temporal"?6.70:5.50, atep=Number(p.atepPct)||0;
-  const emp = n.baseCC ? [["CC",n.baseCC,23.60],["MEI",n.baseCC,0.75],["IT/IMS",n.baseAT,atep],["Desempleo",n.baseAT,desEmp],["FP",n.baseAT,0.60],["FOGASA",n.baseAT,0.20]] : [];
+  const emp = n.baseCC ? [["CC",n.baseCC,23.60],["MEI",n.baseCC,MEI_EMP[lastYear(MEI_EMP,y)]],["IT/IMS",n.baseAT,atep],["Desempleo",n.baseAT,desEmp],["FP",n.baseAT,0.60],["FOGASA",n.baseAT,0.20]] : [];
   if(n.heImporte) emp.push(["Horas extra",n.heImporte,23.60]);
   const empV = emp.map(z=>[z[0], r2(z[1]*z[2]/100)]), totEmp = r2(empV.reduce((a,z)=>a+z[1],0));
   if(empV.length){ L.push([null,null,"Coste SS Empresa",totEmp,null,null]); empV.forEach(z=>L.push([null,null,`<span class="rs">. Cot. SS Empresa ${z[0]}</span><span class="rd"></span><span class="rv">${e(z[1])}</span>`,null,null,null,true])); }
@@ -1363,18 +1373,20 @@ function abrirRecibo(part){
     <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`;
   openSheet();
 }
-function vNomina(){
-  const n=nominaMes(cur.y,cur.m), p=S.perfil, nm=n.nm, h=n.h;
-  const real = nm.netoReal? Number(nm.netoReal):null;
-  const diff = real!==null ? real-n.neto : null;
-  const L=(k,v,cls="")=>`<div class="row ${cls}"><span class="k">${k}</span><span>${v}</span></div>`;
-  return plegar(`${n.warn.map(w=>`<div class="alert warn">${esc(w)}</div>`).join("")}
-  <button class="btn sec" style="margin-bottom:12px" data-act="recibo">📄 Ver / exportar recibo de este mes</button>
-  <div class="kpis" style="margin-bottom:12px">
+function nomTopHTML(n,nm){
+  const real = nm.netoReal? Number(nm.netoReal):null, diff = real!==null ? real-n.neto : null;
+  return `<div class="kpis" style="margin-bottom:12px">
     <div class="kpi"><div class="l">Bruto estimado</div><div class="v">${eur(n.bruto)}</div><div class="s">${monthName(cur.y,cur.m)}</div></div>
     <div class="kpi"><div class="l">Neto estimado</div><div class="v">${eur(n.neto)}</div><div class="s">${real!==null?`real ${eur(real)} (<span class="${diff<0?"neg":"pos"}">${diff>=0?"+":""}${eur(diff)}</span>)`:"añade tu neto real abajo"}</div></div>
   </div>
-  ${real!==null && Math.abs(diff)>5?`<div class="alert ${diff<0?"bad":"info"}">Tu neto real difiere ${eur(Math.abs(diff))} de la estimación.${diff>0&&(n.fM<1||(altaF()&&altaF().slice(0,4)===String(cur.y)))?" En el año de alta es normal: la empresa calcula la retención solo con lo que cobras ese año, mientras que la app aplica el tipo anual a propósito.":" Revisa conceptos, horas extra, IRPF y si la empresa prorratea las pagas."}</div>`:""}
+  ${real!==null && Math.abs(diff)>5?`<div class="alert ${diff<0?"bad":"info"}">Tu neto real difiere ${eur(Math.abs(diff))} de la estimación.${diff>0&&(n.fM<1||(altaF()&&altaF().slice(0,4)===String(cur.y)))?" En el año de alta es normal: la empresa calcula la retención solo con lo que cobras ese año, mientras que la app aplica el tipo anual a propósito.":" Revisa conceptos, horas extra, IRPF y si la empresa prorratea las pagas."}</div>`:""}`;
+}
+function vNomina(){
+  const n=nominaMes(cur.y,cur.m), p=S.perfil, nm=n.nm, h=n.h;
+  const L=(k,v,cls="")=>`<div class="row ${cls}"><span class="k">${k}</span><span>${v}</span></div>`;
+  return plegar(`${n.warn.map(w=>`<div class="alert warn">${esc(w)}</div>`).join("")}
+  <button class="btn sec" style="margin-bottom:12px" data-act="recibo">📄 Ver / exportar recibo de este mes</button>
+  <div id="nomTop">${nomTopHTML(n,nm)}</div>
   ${n.paga?(()=>{ const o=parteNomina(n,"ord"), x=parteNomina(n,"extra"); return `<div class="card"><h2>Este mes incluye la paga extra de ${n.pg&&n.pg.sem===1?"junio":n.pg&&n.pg.sem===2?"Navidad":"este periodo"}</h2>
     <div class="row"><span class="k">Nómina ordinaria · bruto ${eur(o.bruto)}</span><span>neto <b>${eur(o.neto)}</b></span></div>
     <div class="row"><span class="k">Paga extra${n.fPaga<1?" (proporcional)":""} · bruto ${eur(x.bruto)}</span><span>neto <b>${eur(x.neto)}</b></span></div>
@@ -1427,7 +1439,8 @@ function vNomina(){
     ${L("Bruto anual estimado",eur(b),"tot")}
     ${L("Seguridad Social",eurR(ss))}${L("IRPF",eurR(ir))}
     ${L("Neto anual estimado",eur(nt),"tot")}
-    <div class="note">Suma de los 12 meses con los datos que tengas en cada uno. Para cotizar, el variable se reparte entre los 12 meses (base de cotización), aunque se cobre de una vez. Tu empresa puede liquidarlo de otra forma: compruébalo en la nómina del mes en que lo cobres.</div></div>`; })()}
+    <div class="note">Suma de los 12 meses con los datos que tengas en cada uno. Para cotizar, el variable se reparte entre los 12 meses (base de cotización), aunque se cobre de una vez. Tu empresa puede liquidarlo de otra forma: compruébalo en la nómina del mes en que lo cobres.</div>
+    <button class="btn sec" style="margin-top:10px" data-act="anual">📄 Resumen del año ${cur.y} (PDF)</button></div>`; })()}
   ${jubCard()}
   <div class="card"><h2>Datos de este mes</h2>
     <div class="grid2">
@@ -1443,14 +1456,59 @@ function vNomina(){
     ${h.saldo>0.01?`<div class="note">Este mes llevas un saldo de +${fmtH(h.saldo)} sobre tu calendario. Solo son horas extra las que superan tu jornada pactada; anótalas arriba si corresponde.</div>`:""}
   </div>
   <div class="card"><h2>Tu nómina real</h2>
-    <div class="grid3">
-      <div><label>Bruto</label><input type="number" step="0.01" inputmode="decimal" data-nm="brutoReal" value="${esc(nm.brutoReal??"")}"></div>
-      <div><label>IRPF €</label><input type="number" step="0.01" inputmode="decimal" data-nm="irpfReal" value="${esc(nm.irpfReal??"")}"></div>
-      <div><label>Neto</label><input type="number" step="0.01" inputmode="decimal" data-nm="netoReal" value="${esc(nm.netoReal??"")}"></div>
-    </div>
+    ${realHTML(n,nm)}
     <label>Notas</label><input type="text" data-nm="notas" value="${esc(nm.notas??"")}" placeholder="p. ej. atrasos, regularización IRPF…">
   </div>
   <div class="note">Estimación orientativa. El IRPF usa el porcentaje que pones en Ajustes, sácalo de tu última nómina. La compensación por teletrabajo solo se suma si marcas la casilla; no cotiza a la Seguridad Social (criterio de la Tesorería, concepto «gastos de teletrabajo») y, por defecto, se le aplica IRPF (cantidad fija sin justificar gastos); puedes cambiarlo en Ajustes. Las dietas y comidas del convenio se tratan como exentas.</div>`, ["Jubilación","Datos de este mes","Tu nómina real"]);
+}
+
+/* ============================ NÓMINA REAL, LÍNEA A LÍNEA (v52) ============================
+   Todos los campos son opcionales y se guardan en S.nominas[año][mes], como los tres que ya había (brutoReal, irpfReal, netoReal).
+   Solo sirven para comparar: no cambian ninguna estimación. Los nombres son los del recibo de la empresa. */
+const REAL=[ // [campo, nombre, valor de la app, grupo: d=devengo, x=deducción, t=total o base, p=porcentaje]
+  ["rBase","Salario base",n=>n.sb,"d"],["rMejora","A cta. convenio",n=>n.mejora,"d"],
+  ["rCompl","Complementos",n=>n.cpe+n.pae+n.otros+n.complSMI,"d"],["rExtra","Paga extra o prorrata",n=>n.paga+n.prorrata,"d"],
+  ["rHE","Horas extra",n=>n.heImporte,"d"],["rVar","Variable e incentivos",n=>n.varObj+n.varConv+n.variable,"d"],
+  ["rTele","Teletrabajo",n=>n.tele,"d"],["rDietas","Dietas y kilometraje",n=>n.dietas+n.km,"d"],["rOtrosDev","Otros devengos",n=>0,"d"],
+  ["brutoReal","Total devengado",n=>n.bruto,"t"],
+  ["rBaseCC","Base de cotización",n=>n.baseCC,"t"],["rBaseIrpf","Base de IRPF",n=>n.sujeto,"t"],
+  ["rCC","Cont. comunes",n=>n.ss.cc,"x"],["rMEI","MEI",n=>n.ss.mei,"x"],["rDFP","Desempleo + FP",n=>r2(n.ss.des+n.ss.fp),"x"],["rCHE","Cotiz. horas extra",n=>n.ss.he,"x"],
+  ["rIrpfPct","IRPF %",n=>n.irpfPct,"p"],["irpfReal","IRPF €",n=>n.irpf,"x"],["rOtrasDed","Otras deducciones",n=>0,"x"],
+  ["rDed","Total a deducir",n=>r2(n.ssTot+n.irpf),"t"],["netoReal","Líquido a percibir",n=>n.neto,"t"]];
+const REAL_FIJOS=["rBase","rMejora","brutoReal","rBaseCC","rBaseIrpf","rCC","rMEI","rDFP","rIrpfPct","irpfReal","rDed","netoReal"];
+const realVal=(nm,k)=>nm[k]===undefined||nm[k]===""||!isFinite(Number(nm[k]))?null:Number(nm[k]);
+const realOk=d=>Math.abs(d)<0.025; // hasta 2 céntimos se considera redondeo
+function realDif(f,n,nm){ const v=realVal(nm,f[0]); if(v===null) return ""; const d=r2(v-f[2](n));
+  return realOk(d)?`<span class="pos">✓</span>`:`<b class="rdif">${f[3]==="p"?(d>0?"+":"−")+num(Math.abs(d),2):(d>0?"+":"−")+(oculto?"•••":fmtNum(Math.abs(d),2))}</b>`; }
+function realRes(n,nm){
+  const con=REAL.map(f=>({f,v:realVal(nm,f[0])})).filter(x=>x.v!==null); if(!con.length) return "";
+  const V=k=>realVal(nm,k), mal=con.filter(x=>!realOk(r2(x.v-x.f[2](n)))), av=[];
+  const suma=g=>r2(REAL.filter(f=>f[3]===g).reduce((a,f)=>a+(V(f[0])||0),0)), alguno=g=>REAL.some(f=>f[3]===g&&V(f[0])!==null);
+  // 1) ¿Cuadran entre sí los números anotados? Si no, falta un concepto o hay un error al copiarlo.
+  if(V("brutoReal")!==null && alguno("d")){ const d=r2(V("brutoReal")-suma("d")); if(!realOk(d)) av.push(d>0?`Faltan ${eur(d)} de devengos por anotar para llegar al total.`:`Los devengos anotados suman ${eur(-d)} más que el total devengado.`); }
+  if(V("rDed")!==null && alguno("x")){ const d=r2(V("rDed")-suma("x")); if(!realOk(d)) av.push(d>0?`Faltan ${eur(d)} de deducciones por anotar para llegar al total.`:`Las deducciones anotadas suman ${eur(-d)} más que el total a deducir.`); }
+  if(V("brutoReal")!==null && V("rDed")!==null && V("netoReal")!==null){ const d=r2(V("brutoReal")-V("rDed")-V("netoReal")); if(!realOk(d)) av.push(`Total devengado menos deducciones no da el líquido: hay ${eur(Math.abs(d))} de diferencia. Revisa si has copiado bien los tres.`); }
+  // 2) ¿De dónde viene la diferencia con la app?
+  const difiere=k=>mal.some(x=>x.f[0]===k), b=V("rBaseCC"), cc=V("rCC");
+  if(difiere("rBaseCC") && cc!==null && b) av.push(Math.abs(b*0.047-cc)<0.03?"La cotización cambia porque la base es distinta; el 4,70 % sí coincide.":"La base y el porcentaje de contingencias comunes no cuadran con el 4,70 %.");
+  if(difiere("rIrpfPct")) av.push(`La empresa retiene un ${num(V("rIrpfPct"),2)} % y la app usa un ${num(n.irpfPct,2)} %. Puedes ponerlo en <b>Deducciones → IRPF solo este mes</b>.`);
+  else if(difiere("irpfReal") && difiere("rBaseIrpf") && V("rIrpfPct")!==null) av.push("El IRPF cambia porque la base es distinta; el porcentaje sí coincide.");
+  const ok=con.length-mal.length;
+  return `<div class="alert ${mal.length||av.length?"warn":"info"}" style="margin:12px 0 0">${mal.length?`Coinciden ${ok} de ${con.length} datos. No coinciden: <b>${mal.map(x=>x.f[1]).join(", ")}</b>.`:`${con.length===1?"El dato anotado coincide":`Los ${con.length} datos anotados coinciden`} con la app.`}${av.map(t=>`<div style="margin-top:6px">${t}</div>`).join("")}</div>`;
+}
+function realHTML(n,nm){
+  const fila=f=>`<div class="rl ${f[3]==="t"?"tot":""}"><span>${f[1]}</span><span class="n">${f[3]==="p"?num(f[2](n),2)+" %":eur(f[2](n))}</span><input type="number" step="0.01" inputmode="decimal" data-nm="${f[0]}" data-real="1" aria-label="${f[1]} en tu nómina" value="${esc(nm[f[0]]??"")}"><span class="n" data-dif="${f[0]}">${realDif(f,n,nm)}</span></div>`;
+  const ver=f=>REAL_FIJOS.includes(f[0]) || Math.abs(f[2](n))>0.004 || realVal(nm,f[0])!==null, mas=REAL.filter(f=>!ver(f));
+  return `<div class="note" style="margin-top:0">Copia los importes de tu nómina, todos opcionales. ✓ significa que coincide con la app; si no, verás la diferencia. Son del mes completo, con la paga extra si la hay.</div>
+    <div class="rl rh"><span>Concepto</span><span class="n">App</span><span class="n">Tu nómina</span><span class="n">Dif.</span></div>
+    ${REAL.filter(ver).map(fila).join("")}
+    ${mas.length?`<details style="margin-top:8px"><summary>Más conceptos</summary>${mas.map(fila).join("")}</details>`:""}
+    <div id="realRes">${realRes(n,nm)}</div>`;
+}
+function realUpd(){ // actualiza la comparación sin repintar la pantalla, para poder pasar de un campo a otro sin que se cierre el teclado
+  const n=nominaMes(cur.y,cur.m), nm=n.nm, q=id=>document.getElementById(id);
+  REAL.forEach(f=>{ const c=document.querySelector(`[data-dif="${f[0]}"]`); if(c) c.innerHTML=realDif(f,n,nm); });
+  if(q("realRes")) q("realRes").innerHTML=realRes(n,nm); if(q("nomTop")) q("nomTop").innerHTML=nomTopHTML(n,nm);
 }
 
 /* ============================ JUBILACIÓN (v42) ============================
@@ -1667,9 +1725,10 @@ function vAjustes(){
     <div class="grid2"><div><label>Grupo de cotización</label><input type="text" data-p="grupoCot" value="${esc(p.grupoCot)}" placeholder="G.T. de tu nómina, p. ej. 5"></div></div>
   </div>
   <div class="card"><h2>Copia de seguridad</h2>
-    <div class="btns"><button class="btn sec" data-act="export">Descargar copia</button><button class="btn ghost" data-act="import">Restaurar copia</button></div>
+    <div class="btns"><button class="btn sec" data-act="export">Guardar copia</button><button class="btn ghost" data-act="import">Restaurar copia</button></div>
     <input type="file" id="impFile" class="hidden">
-    <div class="note">Tus datos se guardan solo en este dispositivo y navegador; no se envían a ningún servidor. Descarga una copia de vez en cuando (por ejemplo, cada mes) y guárdala en tu nube. Con ella puedes pasar los datos a otro móvil u ordenador.</div>
+    <div class="note">${copiaTxt()}</div>
+    <div class="note">Tus datos se guardan solo en este dispositivo y navegador; no se envían a ningún servidor. Guarda una copia cada mes en Archivos o en tu nube: la app te lo recuerda en Inicio. Con ella puedes pasar los datos a otro móvil u ordenador.</div>
   </div>
   <div class="card"><h2>Versión</h2>
     <div class="row"><span class="k">Versión de la app</span><span>${APP_VERSION}</span></div>
@@ -1677,7 +1736,7 @@ function vAjustes(){
     <div class="note">La app busca actualizaciones sola cada vez que la abres con conexión y se recarga si hay una nueva. Tus datos no se pierden.</div>
   </div>
   <div class="card"><h2>Fuentes y límites</h2>
-    <div class="note" style="margin-top:0">Convenio colectivo estatal de mediación de seguros privados 2023-2026 (BOE-A-2023-23188, 15/11/2023), revisado sobre el texto oficial: arts. 9 (teletrabajo), 33 (jornada), 35 (vacaciones), 37 (horas extra), 39-43 (salario, complementos y pagas), 46 (dietas), 48 (incrementos), 64 (IT) y 67 (jubilación), y anexo IV (tablas 2026). No se ha revisado la corrección de errores del BOE de 08/06/2024. Durante una baja (IT), la empresa completa hasta el 100 % de la retribución durante un máximo de 18 meses (art. 64). Por eso la app no reduce la nómina en esos días. SMI 2026: RD 126/2026. Cotización 2026: Orden PJC/297/2026.<br><br>Es una herramienta de control personal. No sustituye a tu nómina oficial ni al registro de jornada de la empresa. El IRPF se calcula con el porcentaje que pongas, no con el algoritmo de la AEAT. Ante cualquier discrepancia, consulta el texto del BOE, la representación sindical o la empresa.</div>
+    <div class="note" style="margin-top:0">Convenio colectivo estatal de mediación de seguros privados 2023-2026 (BOE-A-2023-23188, 15/11/2023), revisado sobre el texto oficial: arts. 9 (teletrabajo), 33 (jornada), 35 (vacaciones), 37 (horas extra), 39-43 (salario, complementos y pagas), 46 (dietas), 48 (incrementos), 64 (IT) y 67 (jubilación), y anexo IV (tablas 2026). No se ha revisado la corrección de errores del BOE de 08/06/2024. Durante una baja (IT), la empresa completa hasta el 100 % de la retribución durante un máximo de 18 meses (art. 64). Por eso la app no reduce la nómina en esos días. SMI 2026: RD 126/2026. Cotización 2026: Orden PJC/297/2026. Cotización 2027: MEI del 0,17 % a tu cargo; los demás tipos no cambian según el proyecto de Orden de 2027, pendiente de publicar. Hasta que se publique, la base máxima es la de 2026 (5.101,20 € al mes).<br><br>Es una herramienta de control personal. No sustituye a tu nómina oficial ni al registro de jornada de la empresa. El IRPF se calcula con el porcentaje que pongas, no con el algoritmo de la AEAT. Ante cualquier discrepancia, consulta el texto del BOE, la representación sindical o la empresa.</div>
   </div>`);
 }
 
@@ -1784,7 +1843,14 @@ document.addEventListener("click", ev=>{
       d.setDate(d.getDate()+1); n++; }
     render();
   }
-  if(a==="export"){ const blob=new Blob([JSON.stringify({...S, eventual:EV, ...(bolsaGuardada?{bolsa:BOLSA}:{})},null,1)],{type:"application/json"}); const u=URL.createObjectURL(blob); const l=document.createElement("a"); l.href=u; l.download=`mi-control-copia-${todayKey()}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); setStatus("Copia descargada"); }
+  if(a==="export"){ guardarCopia(); return; }
+  if(a==="copiaLuego"){ AVISOS.luego=todayKey(); avisosSave(); render(); return; }
+  if(a==="anual"){ abrirAnual(); return; }
+  if(a==="anualDown"){ descargarAnual(); return; }
+  if(a==="archShare"){ if(archListo) entregarArchivo(archListo,"PDF compartido"); return; }
+  if(a==="archSave"){ if(archListo){ bajarArchivo(archListo); setStatus("PDF descargado"); } return; }
+  if(a==="calPasar"){ abrirPasarCal(); return; }
+  if(a==="calCrear"){ crearCal(); return; }
   if(a==="import"){ document.getElementById("impFile").click(); }
   if(a==="ajAbrir"||a==="ajCerrar"){ document.querySelectorAll("details.fold").forEach(d=>{ d.open = a==="ajAbrir"; }); return; }
   if(a==="doImport"){ leerCopia(document.getElementById("impTxt").value); }
@@ -1975,7 +2041,7 @@ document.addEventListener("change", ev=>{
     const y=String(cur.y), m=pad(cur.m); if(!S.nominas[y]) S.nominas[y]={};
     const o={...(S.nominas[y][m]||{})}; const v=el.value;
     if(v==="") delete o[el.dataset.nm]; else o[el.dataset.nm]= el.type==="number"?Number(v):v;
-    S.nominas[y][m]=o; save("nom-"+y); render();
+    S.nominas[y][m]=o; save("nom-"+y); if(el.dataset.real) realUpd(); else render();
   }
 });
 
@@ -2207,7 +2273,7 @@ function evVInicio(){
   else if(ab) st=`Entrada a las ${trHoy[trHoy.length-1].e}${trHoy.length>1?` · llevas ${fmtH(evHoras(d))} en tramos anteriores`:""}`;
   else if(trHoy.length) st=`Hoy: ${evHorario(d)} · ${fmtH(evHoras(d))}`;
   else if(d&&evHoras(d)) st=`Hoy: ${fmtH(evHoras(d))} anotadas a mano`;
-  return `<div class="card"><h2>Hoy · ${evFecha(tk)}</h2>
+  return `${avisoCopiaHTML()}<div class="card"><h2>Hoy · ${evFecha(tk)}</h2>
     <div class="clock" id="clock">${hhmm()}</div>
     <div class="center note" style="margin:2px 0 12px">${esc(st)}</div>
     <div class="btns">
@@ -2293,8 +2359,9 @@ function evVAjustes(){
     ${I("concepto","Trabajo o servicio","p. ej. Apoyo en almacén")}
     <div class="note">Salen en la cabecera del informe. Lo que dejes vacío aparece como línea en blanco para rellenarlo a mano.</div></div>
   <div class="card"><h2>Copia de seguridad</h2>
-    <div class="btns"><button class="btn sec" data-act="export">Descargar copia</button><button class="btn ghost" data-act="import">Restaurar copia</button></div>
+    <div class="btns"><button class="btn sec" data-act="export">Guardar copia</button><button class="btn ghost" data-act="import">Restaurar copia</button></div>
     <input type="file" id="impFile" class="hidden">
+    <div class="note">${copiaTxt()}</div>
     <div class="note">Es la misma copia que en HOMESERVE: un solo archivo con los dos trabajos. Las copias antiguas se siguen pudiendo restaurar.</div></div>
   <div class="card"><h2>Cómo se guarda</h2>
     <div class="note" style="margin-top:0">AM Cargo tiene sus datos aparte, solo en este dispositivo. No cambia nada de HOMESERVE: ni sus fichajes, ni sus horas, ni su nómina. Cambia de trabajo con el selector de arriba.</div></div>`;
@@ -2556,6 +2623,159 @@ document.addEventListener("change", ev=>{
     if(T.trim()) d.tareas=T; else delete d.tareas;
     if(!evTramos(d).length && d.h===undefined && !d.l && !d.tareas) delete EV.dias[k]; else EV.dias[k]=d; evSave(); return; }
 });
+/* ============================ COPIA, RESUMEN ANUAL Y CALENDARIO DEL MÓVIL (v52) ============================
+   "micontrol-avisos-v1" guarda solo cuándo se hizo la última copia, si se ha pospuesto el aviso y qué fechas se han pasado ya
+   al calendario. Es propio de cada dispositivo: no va en la copia de seguridad ni toca los datos de los trabajos. */
+const AVISOS_KEY="micontrol-avisos-v1", COPIA_DIAS=30, COPIA_LUEGO=7;
+let AVISOS={copia:"",luego:"",cal:[]};
+try{ const o=JSON.parse(localStorage.getItem(AVISOS_KEY)||"{}"); if(o&&typeof o==="object") AVISOS={copia:String(o.copia||""), luego:String(o.luego||""), cal:Array.isArray(o.cal)?o.cal.filter(x=>typeof x==="string"):[]}; }catch(e){}
+function avisosSave(){ try{ localStorage.setItem(AVISOS_KEY, JSON.stringify(AVISOS)); }catch(e){} }
+function diasDesde(f){ return /^\d{4}-\d{2}-\d{2}$/.test(f)?Math.round((new Date(todayKey()+"T12:00:00")-new Date(f+"T12:00:00"))/864e5):null; }
+const fLarga = f => new Date(f+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"});
+function copiaTxt(){ return diasDesde(AVISOS.copia)===null ? "No consta ninguna copia hecha desde esta versión de la app." : `Última copia: <b>${fLarga(AVISOS.copia)}</b>.`; }
+function avisoCopiaHTML(){
+  if(!contarDias(S.months) && !Object.keys(EV.dias).length) return "";
+  const n=diasDesde(AVISOS.copia), l=diasDesde(AVISOS.luego);
+  if((n!==null && n<COPIA_DIAS) || (l!==null && l<COPIA_LUEGO)) return "";
+  return `<div class="alert info" id="avisoCopia">💾 ${n===null?"Guarda una copia de seguridad: tus datos están solo en este móvil.":`Hace ${n} días de tu última copia de seguridad.`}
+    <div class="btns" style="margin-top:8px"><button class="btn small" data-act="export">Guardar copia</button><button class="btn small ghost" data-act="copiaLuego">Recordar en ${COPIA_LUEGO} días</button></div></div>`;
+}
+function bajarArchivo(f){ const u=URL.createObjectURL(f), l=document.createElement("a"); l.href=u; l.download=f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); }
+function puedeCompartir(f){ try{ return !!(navigator.share && navigator.canShare && navigator.canShare({files:[f]})); }catch(e){ return false; } }
+async function entregarArchivo(f, hecho){ // menú de compartir del móvil o, si no lo hay, descarga. Devuelve false si se cancela.
+  if(puedeCompartir(f)){
+    try{ await navigator.share({files:[f]}); setStatus(hecho); return true; }
+    catch(e){ if(e && e.name==="AbortError"){ setStatus("Cancelado: no se ha guardado nada"); return false; } }
+  }
+  bajarArchivo(f); setStatus("Archivo descargado"); return true;
+}
+async function guardarCopia(){
+  const f=new File([JSON.stringify({...S, eventual:EV, ...(bolsaGuardada?{bolsa:BOLSA}:{})},null,1)], `mi-control-copia-${todayKey()}.json`, {type:"application/json"});
+  if(!await entregarArchivo(f,"Copia guardada")) return;
+  AVISOS.copia=todayKey(); AVISOS.luego=""; avisosSave();
+  if(!document.querySelector(".sheet-bg.on") && !isTyping()){ const y=window.scrollY; render(); window.scrollTo(0,y); }
+}
+
+/* ---- Resumen anual de HOMESERVE. Sin AM Cargo (decisión de Miguel), sin NIF y sin firmas. ---- */
+function anualHTML(y){
+  const P=S.perfil, tk=todayKey(), alta=altaF(), va=vacaciones(y), bc=bolsaCalc();
+  const ms=[]; for(let m=1;m<=12;m++){ const k=ymKey(y,m); if(k<=tk.slice(0,7) && (!alta || k>=alta.slice(0,7))) ms.push(m); }
+  const nom=m=>{ const t=new Date(y,m-1,1).toLocaleDateString("es-ES",{month:"long"}); return t[0].toUpperCase()+t.slice(1)+(ymKey(y,m)===tk.slice(0,7)?" (en curso)":""); };
+  const e=n=>fmtNum(n,2)+" €", sg=h=>{ const x=Math.round(h*60); return `<span class="${x>0?"exc":x<0?"fal":""}">${sgnMin(x)}</span>`; };
+  const T={teor:0,trab:0,saldo:0,dias:0,tele:0,vac:0,gen:0,gas:0,b:0,ss:0,ir:0,nt:0}, otros={permiso:0,baja:0}; let fh="", fn="", fr="", nr={n:0,b:0,s:0,i:0,l:0}, conBolsa=false, finB=0;
+  for(const m of ms){
+    const h=horasMes(y,m,false), n=nominaMes(y,m), mm=bc.meses[ymKey(y,m)], nm=n.nm||{};
+    T.teor+=h.teor; T.trab+=h.trab; T.saldo+=h.saldo; T.dias+=h.diasTrab; T.tele+=h.tele; T.vac+=h.vac; T.b+=n.bruto; T.ss+=n.ssTot; T.ir+=n.irpf; T.nt+=n.neto;
+    if(mm){ conBolsa=true; T.gen+=mm.gen; T.gas+=mm.gas; finB=mm.fin; }
+    fh+=`<tr><td>${nom(m)}</td><td class="n">${fmtH(h.teor)}</td><td class="n">${fmtH(h.trab)}</td><td class="n">${sg(h.saldo)}</td><td class="n">${h.diasTrab}</td><td class="n">${h.tele}</td><td class="n">${h.vac}</td><td class="n">${mm?sgnMin(mm.gen):""}</td><td class="n">${mm&&mm.gas?"−"+fmtH(mm.gas/60):""}</td><td class="n">${mm?sgnMin(mm.fin):""}</td></tr>`;
+    fn+=`<tr><td>${nom(m)}${n.paga?" · con paga extra":""}</td><td class="n">${e(n.bruto)}</td><td class="n">${e(n.ssTot)}</td><td class="n">${e(n.irpf)}</td><td class="n">${e(n.neto)}</td></tr>`;
+    const rs=["rCC","rMEI","rDFP","rCHE"].map(k=>realVal(nm,k)), R=[realVal(nm,"brutoReal"), rs[0]===null?null:r2(rs.reduce((a,x)=>a+(x||0),0)), realVal(nm,"irpfReal"), realVal(nm,"netoReal")];
+    if(R.some(x=>x!==null)){ nr.n++; nr.b+=R[0]||0; nr.s+=R[1]||0; nr.i+=R[2]||0; nr.l+=R[3]||0; fr+=`<tr><td>${nom(m)}</td>${R.map(x=>`<td class="n">${x===null?"sin anotar":e(x)}</td>`).join("")}</tr>`; }
+  }
+  for(let m=1;m<=12;m++) for(const [d,x] of Object.entries((S.months[ymKey(y,m)]||{dias:{}}).dias)) if(x && otros[x.t]!==undefined && d<=tk) otros[x.t]++;
+  const cab=[["Empresa",P.empNombre],["Centro",P.centroTrab],["Trabajador",P.trabNombre],["Puesto",P.trabPuesto],["Alta",alta?fLarga(alta):""]].filter(x=>x[1]&&String(x[1]).trim());
+  const fV=d=>new Date(d+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"}), dis=va.fechas.filter(d=>d<=tk).length, B=(t,v)=>`<div><span>${t}</span><b>${v}</b></div>`;
+  return `<div class="inf anual"><h1>Resumen anual ${y} · HOMESERVE</h1>
+  <div class="sub">Resumen personal${y===+tk.slice(0,4)?`, con datos hasta el ${fLarga(tk)}`:""}. No sustituye al registro de jornada, a las nóminas ni al certificado de retenciones de la empresa.</div>
+  ${cab.length?`<table class="cab">${cab.map(x=>`<tr><td class="k">${x[0]}</td><td>${esc(String(x[1]).trim())}</td></tr>`).join("")}</table>`:""}
+  <h2>Horas</h2>
+  <table class="dias"><tr><th>Mes</th><th class="n">Previstas</th><th class="n">Trabajadas</th><th class="n">Saldo</th><th class="n">Días trab.</th><th class="n">Teletr.</th><th class="n">Vacac.</th><th class="n">Bolsa +</th><th class="n">Bolsa −</th><th class="n">Bolsa a fin de mes</th></tr>${fh}
+    <tr class="sum"><td>Total</td><td class="n">${fmtH(T.teor)}</td><td class="n">${fmtH(T.trab)}</td><td class="n">${sg(T.saldo)}</td><td class="n">${T.dias}</td><td class="n">${T.tele}</td><td class="n">${T.vac}</td><td class="n">${conBolsa?sgnMin(T.gen):""}</td><td class="n">${T.gas?"−"+fmtH(T.gas/60):""}</td><td class="n">${conBolsa?sgnMin(finB):""}</td></tr></table>
+  <h2>Vacaciones y ausencias</h2>
+  <div class="tot">${B("Vacaciones del año",num(va.derecho+va.anterior,0)+" días")}${B("Disfrutadas",dis)}${B("Planificadas",va.usadas-dis)}${B("Sin asignar",num(va.pend,0))}${B("Permisos retribuidos",otros.permiso)}${B("Días de baja",otros.baja)}</div>
+  ${va.fechas.length?`<div class="sub" style="margin:8px 0 0">Periodos: ${periodosVac(va.fechas).map(r=>r.ini===r.fin?fV(r.ini):`${fV(r.ini)} – ${fV(r.fin)} (${r.n} días)`).join(" · ")}</div>`:""}
+  <h2>Nóminas estimadas por la app</h2>
+  <table class="dias"><tr><th>Mes</th><th class="n">Bruto</th><th class="n">Seguridad Social</th><th class="n">IRPF</th><th class="n">Neto</th></tr>${fn}
+    <tr class="sum"><td>Total</td><td class="n">${e(T.b)}</td><td class="n">${e(T.ss)}</td><td class="n">${e(T.ir)}</td><td class="n">${e(T.nt)}</td></tr></table>
+  ${fr?`<h2>Nóminas reales que has anotado</h2>
+  <table class="dias"><tr><th>Mes</th><th class="n">Bruto</th><th class="n">Seguridad Social</th><th class="n">IRPF</th><th class="n">Neto</th></tr>${fr}
+    <tr class="sum"><td>Total anotado (${nr.n} ${nr.n===1?"mes":"meses"})</td><td class="n">${e(nr.b)}</td><td class="n">${e(nr.s)}</td><td class="n">${e(nr.i)}</td><td class="n">${e(nr.l)}</td></tr></table>`:""}
+  <div class="pie">El saldo cuenta solo los días con entrada y salida. Las nóminas estimadas son cálculos de la app. Para la declaración de la renta usa el certificado de la empresa.<br>Generado el ${new Date().toLocaleDateString("es-ES")} con Mi control ${APP_VERSION}.</div></div>`;
+}
+const ANUAL_CSS = INF_CSS+`.anual h2{font-size:13px;margin:16px 0 0}.anual .dias{margin-top:4px}.anual .tot{margin-top:6px}.anual .dias tr.sum td{border-top:1.5px solid #111;border-bottom:0;font-weight:700}`;
+let anualY=0, archListo=null;
+function abrirAnual(){
+  const alta=altaF(), hoyY=+todayKey().slice(0,4);
+  if(cur.y>hoyY || (alta && cur.y<+alta.slice(0,4))){ toast(cur.y>hoyY?`${cur.y} aún no ha empezado: cambia de año arriba`:`En ${cur.y} aún no estabas de alta`,true); return; }
+  anualY=cur.y; const html=anualHTML(anualY), sh=document.getElementById("sheet");
+  document.getElementById("printArea").innerHTML=`<style>${ANUAL_CSS}</style>${html}`;
+  sh.innerHTML=`<h3>Resumen del año ${anualY}</h3>
+    <div class="note" style="margin-top:0">Horas, vacaciones, bolsa y nóminas de HOMESERVE. No incluye AM Cargo.</div>
+    <div class="btns" style="margin:10px 0"><button class="btn" data-act="anualDown">Guardar o compartir PDF</button><button class="btn sec" data-act="infPrint">Imprimir</button></div>
+    <div style="overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff"><div style="min-width:720px"><style>${ANUAL_CSS}</style>${html}</div></div>
+    <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`;
+  openSheet();
+}
+async function descargarAnual(){
+  setStatus("Generando PDF…");
+  try{ await cargarPDFlib(); }catch(e){ setStatus("Para generar el PDF hace falta conexión a internet. Prueba con Imprimir.",true); return; }
+  const cont=document.createElement("div"), y=anualY;
+  cont.style.cssText="position:fixed;left:0;top:0;z-index:1;width:760px;background:#fff";
+  cont.innerHTML=`<div style="width:760px;background:#fff"><style>${ANUAL_CSS}</style>${anualHTML(y)}</div>`;
+  document.body.appendChild(cont);
+  try{
+    const el=cont.firstElementChild;
+    const canvas=await window.html2canvas(el,{scale:2,backgroundColor:"#ffffff",width:el.offsetWidth,height:el.offsetHeight,windowWidth:900,scrollX:0,scrollY:0,logging:false});
+    const pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+    const r=Math.min(190/canvas.width, 277/canvas.height), w=canvas.width*r;
+    pdf.addImage(canvas.toDataURL("image/jpeg",0.95),"JPEG",(210-w)/2,10,w,canvas.height*r);
+    archListo=new File([pdf.output("blob")],`resumen-anual-homeserve-${y}.pdf`,{type:"application/pdf"});
+    if(!puedeCompartir(archListo)){ bajarArchivo(archListo); setStatus("PDF descargado"); return; }
+    document.getElementById("sheet").innerHTML=`<h3>Resumen listo</h3><div class="note" style="margin-top:0">${esc(archListo.name)}</div>
+      <button class="btn" style="margin-top:12px" data-act="archShare">Compartir o guardar en Archivos</button>
+      <button class="btn sec" style="margin-top:10px" data-act="archSave">Descargar</button>
+      <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`;
+    openSheet(); setStatus("PDF listo");
+  }catch(e){ setStatus("No se pudo generar el PDF. Prueba con Imprimir.",true); }
+  finally{ cont.remove(); }
+}
+
+/* ---- Pasar fechas al calendario del móvil: un archivo .ics con días completos ----
+   Cobros previstos hasta el último año con festivos cargados (sin ellos la fecha no sería fiable) y vacaciones que no hayan terminado.
+   Cada fecha se identifica por su contenido ("cobro|día" o "vac|inicio|fin"): así se sabe cuáles son nuevas y cuáles han cambiado. */
+function calFechas(){
+  const tk=todayKey(), finY=Math.max(...Object.keys(HOL).map(d=>+d.slice(0,4))), out=[];
+  const alta=altaF(); let y=+tk.slice(0,4), m=+tk.slice(5,7);
+  for(;y<=finY;){ const k=diaCobro(y,m); if(k && k>=tk && !(alta && k<alta)) out.push({id:`cobro|${k}`, ini:k, fin:k}); if(++m>12){ m=1; y++; } }
+  const f=[]; for(let a=+tk.slice(0,4)-1; a<=+tk.slice(0,4)+2; a++) f.push(...vacaciones(a).fechas);
+  periodosVac(f).filter(r=>r.fin>=tk).forEach(r=>out.push({id:`vac|${r.ini}|${r.fin}`, ini:r.ini, fin:r.fin, n:r.n}));
+  return out;
+}
+const calTitulo = x => x.id.startsWith("cobro")?"Cobro previsto de la nómina":"Vacaciones";
+const calTxt = id => { const [t,a,b]=id.split("|"), f=d=>new Date(d+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"}); return t==="cobro"?`Cobro · ${f(a)}`:`Vacaciones · ${f(a)}${b!==a?" – "+f(b):""}`; };
+function abrirPasarCal(){
+  const L=calFechas(), ya=new Set(AVISOS.cal), nuevas=L.filter(x=>!ya.has(x.id)), hay=new Set(L.map(x=>x.id)), tk=todayKey();
+  const viejas=AVISOS.cal.filter(id=>!hay.has(id) && id.split("|").pop()>=tk), cob=nuevas.filter(x=>x.id.startsWith("cobro")).length, vac=nuevas.length-cob;
+  const sh=document.getElementById("sheet");
+  sh.innerHTML=`<h3>Pasar al calendario del móvil</h3>
+    ${viejas.length?`<div class="alert warn">Estas fechas ya no son las mismas en la app. Bórralas a mano de tu calendario:<br><b>${viejas.map(calTxt).join("<br>")}</b></div>`:""}
+    <label class="check"><input type="checkbox" id="calCob" checked> Días de cobro, con alerta a las 9:00 (${cob} ${cob===1?"nuevo":"nuevos"})</label>
+    <label class="check"><input type="checkbox" id="calVac" checked> Vacaciones, sin alerta (${vac} ${vac===1?"periodo nuevo":"periodos nuevos"})</label>
+    ${ya.size?`<label class="check"><input type="checkbox" id="calTodo"> Volver a pasar también lo que ya pasé (puede salir repetido)</label>`:""}
+    <button class="btn" style="margin-top:10px" data-act="calCrear">Crear archivo de calendario</button>
+    <div class="note"><b>En el iPhone:</b> elige “Guardar en Archivos”, abre el archivo desde la app Archivos y pulsa “Añadir todo”.<br>Los cobros son fechas previstas, no confirmadas por la empresa. Si cambias algo en la app, vuelve aquí: solo pasará lo nuevo.</div>
+    <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cerrar</button>`;
+  openSheet();
+}
+function icsDe(L){
+  const c=d=>d.replace(/-/g,""), sig=d=>{ const t=new Date(d+"T12:00:00"); t.setDate(t.getDate()+1); return c(dkey(t)); }, st=new Date().toISOString().replace(/[-:]|\.\d{3}/g,"");
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Mi control//ES","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+    ...L.flatMap(x=>["BEGIN:VEVENT",`UID:${x.id.replace(/\|/g,"-")}@mi-control`,`DTSTAMP:${st}`,`DTSTART;VALUE=DATE:${c(x.ini)}`,`DTEND;VALUE=DATE:${sig(x.fin)}`,`SUMMARY:${calTitulo(x)}`,"TRANSP:TRANSPARENT",
+      ...(x.id.startsWith("cobro")?["BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${calTitulo(x)}`,"TRIGGER:PT9H","END:VALARM"]:[]),"END:VEVENT"]),
+    "END:VCALENDAR",""].join("\r\n");
+}
+async function crearCal(){
+  const on=id=>{ const q=document.getElementById(id); return !!(q&&q.checked); }, todo=on("calTodo"), ya=new Set(AVISOS.cal);
+  const L=calFechas().filter(x=>on(x.id.startsWith("cobro")?"calCob":"calVac") && (todo||!ya.has(x.id)));
+  if(!L.length){ toast("No hay fechas nuevas que pasar",true); return; }
+  const f=new File([icsDe(L)],`mi-control-calendario-${todayKey()}.ics`,{type:"text/calendar"});
+  if(!await entregarArchivo(f,"Archivo de calendario creado")) return;
+  const tk=todayKey();
+  AVISOS.cal=[...new Set([...AVISOS.cal.filter(id=>id.split("|").pop()>=tk),...L.map(x=>x.id)])]; avisosSave();
+  document.getElementById("sheet").innerHTML=`<h3>Archivo creado</h3><div class="note" style="margin-top:0">Lleva ${L.length} ${L.length===1?"fecha":"fechas"}. Ábrelo desde la app <b>Archivos</b> y pulsa <b>“Añadir todo”</b> para que entren en tu calendario.</div>
+    <button class="btn" style="margin-top:12px" data-act="dayClose">Entendido</button>`;
+  openSheet();
+}
 render();
 initStore();
 </script>
