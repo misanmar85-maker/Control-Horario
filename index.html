@@ -202,6 +202,10 @@ body{box-sizing:border-box;min-height:100vh;min-height:100dvh} /* el color de fo
 .row.pasado{opacity:.45}
 .row.link{cursor:pointer}
 .kpi.tap{cursor:pointer}.kpi.abierto{border-color:var(--accent)}.kpi .flecha{color:var(--accent)}
+/* v54: la misma barra en los totales (mes y año) y aviso de vacaciones sin disfrutar */
+.tbar{display:flex;height:7px;border-radius:99px;background:rgba(120,110,100,.22);margin:6px 0 4px;overflow:hidden}
+.kpi .v small,.row small.sexc,.row small.sfal{display:inline-block;font-size:13px;line-height:1.2;font-weight:700;white-space:nowrap;margin-left:5px}
+.vpend{color:var(--warn)}
 .vgrupo{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 2px}.vlista .vgrupo:first-of-type{margin-top:0}.row.link .ir{color:var(--accent);font-weight:600;flex:none}
 .row.proximo{background:var(--accent-soft);border-radius:8px;padding-left:6px;padding-right:6px}
 .tag.prox{background:var(--accent);color:#fff}
@@ -652,7 +656,7 @@ function teleObjDia(date,wc){ // parte del objetivo semanal que "pesa" este día
   return w.ef? w.obj/w.ef : 0;
 }
 function horasAnio(y){
-  let trab=0,teor=0; for(let m=1;m<=12;m++){ const h=horasMes(y,m,false); trab+=h.trab; teor+=h.teor; } return {trab,teor};
+  let trab=0,teor=0,saldo=0; for(let m=1;m<=12;m++){ const h=horasMes(y,m,false); trab+=h.trab; teor+=h.teor; saldo+=h.saldo; } return {trab,teor,saldo};
 }
 
 function antiguedadAnios(y){ // años cumplidos a 31/12 del año y
@@ -824,6 +828,21 @@ function horasBar(hecho, previsto, comp){ // minutos
   const verde=Math.min(hecho,previsto), seg=(m,c)=>m>0?`<i class="${c}" style="width:${(m/tot*100).toFixed(1)}%"></i>`:"";
   return seg(verde,"hv")+seg(hecho-verde,"hx")+seg(comp,"hc");
 }
+// v54: barra de un total (mes o año), en horas. En rojo va el saldo a favor de los días registrados: es la misma cifra que "Saldo".
+function totBar(trab, ref, saldo, comp){
+  const w=Math.round(trab*60), x=Math.min(w,Math.max(0,Math.round(saldo*60))), c=comp||0, tot=Math.max(Math.round(ref*60), w+c);
+  if(w+c<=0) return "";
+  const seg=(m,k)=>m>0?`<i class="${k}" style="width:${(m/tot*100).toFixed(1)}%"></i>`:"";
+  return `<div class="dbar tbar">${seg(w-x,"hv")}${seg(x,"hx")}${seg(c,"hc")}</div>`;
+}
+function totDif(saldo){ const m=Math.round(saldo*60); return m?`<small class="${m>0?"sexc":"sfal"}">${difTxt(m)}</small>`:""; } // como la diferencia de cada día
+function compMes(y,m){ let c=0; for(let d=1;d<=daysIn(y,m);d++) c+=compMin(`${y}-${pad(m)}-${pad(d)}`); return c; } // minutos
+// v54: vacaciones sin disfrutar = las que aún no tienen fecha más las marcadas para después de hoy
+function vacSin(va){
+  const tk=todayKey(), plan=va.fechas.filter(d=>d>tk).length, sinFecha=Math.max(0,va.pend), total=va.derecho+va.anterior, n=plan+sinFecha;
+  const det = !n ? "" : !plan ? (sinFecha===1?"sin fecha puesta":"sin fechas puestas") : !sinFecha ? "ya con fecha" : `${num(plan,0)} con fecha y ${num(sinFecha,0)} sin fecha`;
+  return {n,plan,sinFecha,total,det};
+}
 function planCerrado(date,e){ return NEUTROS.includes(tipoOf(date,e))?0:Math.round(teorDia(date)*60); } // igual que la "Diferencia" de cada día
 function miniHTML(){
   const tk=todayKey(), e=dayEntry(tk), t=teorDia(tk), nowM=toMin(hhmm()), plan=Math.round(t*60), comp=compMin(tk);
@@ -932,9 +951,9 @@ function vInicio(){
   }
   return `${avisoCobroHTML()}${avisoCopiaHTML()}${fichaje}
   <div class="kpis">
-    <div class="kpi"><div class="l">Horas del mes</div><div class="v">${fmtH(h.trab)}</div><div class="s">de ${fmtH(h.teor)} teóricas</div></div>
+    <div class="kpi"><div class="l">Horas del mes</div><div class="v">${fmtH(h.trab)}${totDif(h.saldo)}</div>${totBar(h.trab,h.teor,h.saldo,compMes(cur.y,cur.m))}<div class="s">de ${fmtH(h.teor)} teóricas</div></div>
     <div class="kpi" data-act="desglose" style="cursor:pointer"><div class="l">Saldo del mes <span style="opacity:.6">›</span></div><div class="v ${saldoCls(h.saldo)}">${h.saldo>=0?"+":""}${fmtH(h.saldo)}</div><div class="s">${h.sinReg?h.sinReg+" días laborables sin registrar":(h.saldo>0?"posibles horas extra":"en los días registrados")} · toca para ver el detalle</div></div>
-    <div class="kpi"><div class="l">Vacaciones ${cur.y}</div><div class="v">${num(va.pend,0)} d</div><div class="s">pendientes de ${num(va.derecho+va.anterior,0)}</div></div>
+    <div class="kpi"><div class="l">Vacaciones ${cur.y}</div>${(()=>{ const x=vacSin(va); return `<div class="v ${x.n?"vpend":""}">${num(x.n,0)} d</div><div class="s">${va.pend<0?`has marcado ${num(-va.pend,0)} de más`:x.n?`sin disfrutar de ${num(x.total,0)} · ${x.det}`:x.total?`✓ disfrutadas las ${num(x.total,0)}`:"sin días este año"}</div>`; })()}</div>
     <div class="kpi"><div class="l">Neto estimado</div><div class="v">${eur(n.neto)}</div><div class="s">${n.extraMes?"incluye paga extra":"bruto "+eur(n.bruto)}</div></div>
   </div>
   ${bolsaCardHTML(true)}
@@ -943,9 +962,9 @@ function vInicio(){
     <div class="row"><span class="k">Seguridad Social + IRPF</span>${eurR(r.ss+r.ir)}</div>
     <div class="row tot"><span class="k">Neto anual</span><span class="pos">${eur(r.nt)}</span></div></div>`:""; })()}
   <div class="card" style="margin-top:12px"><h2>Jornada anual ${cur.y}</h2>
-    <div class="row"><span class="k">Horas trabajadas en el año</span><span>${fmtH(ya.trab)}</span></div>
+    <div class="row"><span class="k">Horas trabajadas en el año</span><span>${fmtH(ya.trab)}${totDif(ya.saldo)}</span></div>
     <div class="row"><span class="k">Máximo convenio (1.720 h${pctJ<1?" × "+num(pctJ*100,0)+" %":""}${fA<1?", proporcional al alta":""})</span><span>${fmtH(maxA)}</span></div>
-    <div class="bar"><i style="width:${Math.min(100,ya.trab/maxA*100)}%"></i></div>
+    ${totBar(ya.trab,maxA,ya.saldo,0)||`<div class="bar"></div>`}
     <div class="row" style="margin-top:6px"><span class="k">Tu calendario teórico suma</span><span>${fmtH(ya.teor)}</span></div>
     ${(()=>{ const hd=S.perfil.horasDia, lab=[1,2,3,4,5].map(d=>Number(hd[d]||0)), avg=lab.reduce((a,b)=>a+b,0)/5; const adj=ya.teor-Math.max(0,va.pend)*avg; return `<div class="row"><span class="k">Descontando vacaciones pendientes</span><span>${fmtH(adj)}</span></div>`+(adj>maxA+0.5?`<div class="alert warn" style="margin-top:8px">Aún te salen ${fmtH(adj-maxA)} por encima del máximo anual. Probablemente faltan por marcar los festivos (nacionales, autonómicos y locales). Si después de marcarlos sigue saliendo, revisa tu horario en Ajustes.</div>`:""); })()}
   </div>
@@ -978,7 +997,7 @@ function vHoras(){
       <div class="h">${w?fmtH(w):""}${difDia(date,e,t)}</div>${dayBar(date,e,w)}</div>`;
   }
   return `<div class="kpis" style="margin-bottom:12px">
-    <div class="kpi"><div class="l">Trabajadas</div><div class="v">${fmtH(h.trab)}</div><div class="s">${h.diasTrab} días · ${h.tele} teletrabajo</div></div>
+    <div class="kpi"><div class="l">Trabajadas</div><div class="v">${fmtH(h.trab)}${totDif(h.saldo)}</div>${totBar(h.trab,h.teor,h.saldo,compMes(cur.y,cur.m))}<div class="s">${h.diasTrab} días · ${h.tele} teletrabajo</div></div>
     <div class="kpi"><div class="l">Saldo del mes</div><div class="v ${saldoCls(h.saldo)}">${h.saldo>=0?"+":""}${fmtH(h.saldo)}</div><div class="s">solo días registrados</div></div>
   </div>
   <button class="btn sec" style="margin-bottom:12px" data-act="informe">📄 Informe del mes (PDF)</button>
@@ -1093,7 +1112,7 @@ function vCalendario(){
     <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
       <div><div class="l note" style="margin:0">Disfrutadas</div><div style="font-size:22px;font-weight:700">${pasadas}</div></div>
       <div><div class="l note" style="margin:0">Planificadas</div><div style="font-size:22px;font-weight:700">${futuras}</div></div>
-      <div><div class="l note" style="margin:0">Sin asignar</div><div style="font-size:22px;font-weight:700" class="${sin<0?"neg":""}">${num(sin,0)}</div></div>
+      <div><div class="l note" style="margin:0">Sin asignar</div><div style="font-size:22px;font-weight:700" class="${sin<0?"neg":sin>0?"vpend":""}">${num(sin,0)}</div></div>
     </div>
     <div class="stack"><i style="width:${Math.min(100,pasadas/totDiv*100)}%;background:var(--ok)"></i><i style="width:${Math.min(100,futuras/totDiv*100)}%;background:var(--ok);opacity:.4"></i></div>
     <div class="note">${num(total,0)} días disponibles (${va.base}${va.extra?" + "+va.extra+" por antigüedad":""}${va.anterior?" + "+num(va.anterior,0)+" del año anterior":""}${va.prop<1?", proporcional al alta":""}).${sin<0?` <b class="neg">Has planificado ${num(-sin,0)} días de más.</b>`:""}</div>
@@ -1141,7 +1160,7 @@ function vVacaciones(){
   const bAy=(S.perfil.vacBaseAnio||{})[cur.y], aAy=(S.perfil.vacAntAnio||{})[cur.y];
   const prev=vacaciones(cur.y-1), sobran=Math.max(0,prev.pend);
   return `<div class="kpis" style="margin-bottom:12px">
-    <div class="kpi tap ${vacLista?"abierto":""}" data-act="vacLista"><div class="l">Pendientes ${cur.y} <span class="flecha">${vacLista?"▴":"▾"}</span></div><div class="v">${num(va.pend,0)}</div><div class="s">días laborables</div></div>
+    <div class="kpi tap ${vacLista?"abierto":""}" data-act="vacLista"><div class="l">Pendientes ${cur.y} <span class="flecha">${vacLista?"▴":"▾"}</span></div><div class="v ${va.pend>0?"vpend":""}">${num(va.pend,0)}</div><div class="s">${va.pend>0?"días sin fecha puesta":"días laborables"}</div></div>
     <div class="kpi tap ${vacLista?"abierto":""}" data-act="vacLista"><div class="l">Disfrutadas <span class="flecha">${vacLista?"▴":"▾"}</span></div><div class="v">${nPas}</div><div class="s">de ${num(va.derecho+va.anterior,0)}${nFut?` · ${nFut} planificadas`:""}</div></div>
   </div>
   ${lista}
@@ -1363,6 +1382,8 @@ const INF_CSS = `.inf{font:10.5px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI
 .inf .tot{margin-top:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .inf .tot div{border:1px solid #ddd;border-radius:6px;padding:6px 8px}.inf .tot span{display:block;color:#555;font-size:10px}.inf .tot b{font-size:14px}
 .inf .pie{margin-top:10px;color:#666;font-size:9.5px}
+.inf .tbar{height:5px;margin:3px 0 1px;background:#e6e6e6;-webkit-print-color-adjust:exact;print-color-adjust:exact}.inf .tbar i{background:#14a37f}.inf .tbar i.hx{background:#e5262b}.inf .tbar i.hc{background:#1f6fd6}
+.inf .tot div.tbar{border:0;border-radius:99px;padding:0}.inf .tot div.pend{border-color:#c27a00}.inf .tot .pend b,.inf .pendtxt{color:#9a5f00}
 @media print{html,body{background:#fff!important}}`;
 function difTxt(m){ if(!m) return ""; const a=Math.abs(m); return `${m>0?"+":"−"}${a<60?a+"′":fmtH(a/60)}`; }
 function informeHTML(y,m){
@@ -1385,11 +1406,11 @@ function informeHTML(y,m){
   <div class="sub">Registro personal de fichajes. No sustituye al registro oficial de la empresa (art. 34.9 del Estatuto de los Trabajadores).</div>
   ${cab.length?`<table class="cab">${cab.map(x=>`<tr><td class="k">${x[0]}</td><td>${esc(String(x[1]).trim())}</td></tr>`).join("")}</table>`:""}
   <table class="dias"><tr><th>Día</th><th>Tipo</th><th>Entrada</th><th>Salida</th><th class="n">Pausa</th><th class="n">Trabajadas</th><th class="n">Previstas</th><th class="n">Diferencia</th></tr>${filas}</table>
-  <div class="tot"><div><span>Trabajadas</span><b>${fmtH(h.trab)}</b></div><div><span>Previstas (días registrados)</span><b>${fmtH(h.teorReg)}</b></div>
+  <div class="tot"><div><span>Trabajadas</span><b>${fmtH(h.trab)}</b>${totBar(h.trab,h.teor,h.saldo,compMes(y,m))}</div><div><span>Previstas (días registrados)</span><b>${fmtH(h.teorReg)}</b></div>
     <div><span>Saldo del mes</span><b class="${sm>0?"exc":sm<0?"fal":""}">${sm>0?"+":sm<0?"−":""}${fmtH(Math.abs(h.saldo))}</b></div><div><span>Previstas del mes</span><b>${fmtH(h.teor)}</b></div>
     <div><span>Días trabajados</span><b>${h.diasTrab}</b></div><div><span>Teletrabajo</span><b>${h.tele}</b></div><div><span>Vacaciones</span><b>${h.vac}</b></div><div><span>Festivos</span><b>${h.fest}</b></div>
     ${(()=>{ const {mm}=bolsaMes(y,m); if(!mm) return ""; return `<div><span>Bolsa: generado</span><b class="exc">+${fmtH(mm.gen/60)}</b></div><div><span>Bolsa: compensado</span><b class="fal">−${fmtH(mm.gas/60)}</b></div><div><span>Bolsa a fin de mes</span><b>${sgnMin(mm.fin)}</b></div>`; })()}</div>
-  <div class="pie">Trabajadas = salida − entrada − pausa. Diferencia = trabajadas − previstas; solo cuenta en el saldo cuando el día tiene entrada y salida.${hayAuto?" * Salida fichada automáticamente a la hora prevista.":""}<br>Generado el ${new Date().toLocaleDateString("es-ES")} con Mi control ${APP_VERSION}.</div></div>`;
+  <div class="pie">Barra: verde, horas dentro de lo previsto; rojo, horas de más; azul, compensadas con la bolsa. Trabajadas = salida − entrada − pausa. Diferencia = trabajadas − previstas; solo cuenta en el saldo cuando el día tiene entrada y salida.${hayAuto?" * Salida fichada automáticamente a la hora prevista.":""}<br>Generado el ${new Date().toLocaleDateString("es-ES")} con Mi control ${APP_VERSION}.</div></div>`;
 }
 function abrirInforme(){
   const html=informeHTML(cur.y,cur.m);
@@ -2726,27 +2747,28 @@ function anualHTML(y){
   const ms=[]; for(let m=1;m<=12;m++){ const k=ymKey(y,m); if(k<=tk.slice(0,7) && (!alta || k>=alta.slice(0,7))) ms.push(m); }
   const nom=m=>{ const t=new Date(y,m-1,1).toLocaleDateString("es-ES",{month:"long"}); return t[0].toUpperCase()+t.slice(1)+(ymKey(y,m)===tk.slice(0,7)?" (en curso)":""); };
   const e=n=>fmtNum(n,2)+" €", sg=h=>{ const x=Math.round(h*60); return `<span class="${x>0?"exc":x<0?"fal":""}">${sgnMin(x)}</span>`; };
-  const T={teor:0,trab:0,saldo:0,dias:0,tele:0,vac:0,gen:0,gas:0,b:0,ss:0,ir:0,nt:0}, otros={permiso:0,baja:0}; let fh="", fn="", fr="", nr={n:0,b:0,s:0,i:0,l:0}, conBolsa=false, finB=0;
+  const T={comp:0,teor:0,trab:0,saldo:0,dias:0,tele:0,vac:0,gen:0,gas:0,b:0,ss:0,ir:0,nt:0}, otros={permiso:0,baja:0}; let fh="", fn="", fr="", nr={n:0,b:0,s:0,i:0,l:0}, conBolsa=false, finB=0;
   for(const m of ms){
     const h=horasMes(y,m,false), n=nominaMes(y,m), mm=bc.meses[ymKey(y,m)], nm=n.nm||{};
-    T.teor+=h.teor; T.trab+=h.trab; T.saldo+=h.saldo; T.dias+=h.diasTrab; T.tele+=h.tele; T.vac+=h.vac; T.b+=n.bruto; T.ss+=n.ssTot; T.ir+=n.irpf; T.nt+=n.neto;
+    T.comp+=compMes(y,m); T.teor+=h.teor; T.trab+=h.trab; T.saldo+=h.saldo; T.dias+=h.diasTrab; T.tele+=h.tele; T.vac+=h.vac; T.b+=n.bruto; T.ss+=n.ssTot; T.ir+=n.irpf; T.nt+=n.neto;
     if(mm){ conBolsa=true; T.gen+=mm.gen; T.gas+=mm.gas; finB=mm.fin; }
-    fh+=`<tr><td>${nom(m)}</td><td class="n">${fmtH(h.teor)}</td><td class="n">${fmtH(h.trab)}</td><td class="n">${sg(h.saldo)}</td><td class="n">${h.diasTrab}</td><td class="n">${h.tele}</td><td class="n">${h.vac}</td><td class="n">${mm?sgnMin(mm.gen):""}</td><td class="n">${mm&&mm.gas?"−"+fmtH(mm.gas/60):""}</td><td class="n">${mm?sgnMin(mm.fin):""}</td></tr>`;
+    fh+=`<tr><td>${nom(m)}</td><td class="n">${fmtH(h.teor)}</td><td class="n">${fmtH(h.trab)}${totBar(h.trab,h.teor,h.saldo,compMes(y,m))}</td><td class="n">${sg(h.saldo)}</td><td class="n">${h.diasTrab}</td><td class="n">${h.tele}</td><td class="n">${h.vac}</td><td class="n">${mm?sgnMin(mm.gen):""}</td><td class="n">${mm&&mm.gas?"−"+fmtH(mm.gas/60):""}</td><td class="n">${mm?sgnMin(mm.fin):""}</td></tr>`;
     fn+=`<tr><td>${nom(m)}${n.paga?" · con paga extra":""}</td><td class="n">${e(n.bruto)}</td><td class="n">${e(n.ssTot)}</td><td class="n">${e(n.irpf)}</td><td class="n">${e(n.neto)}</td></tr>`;
     const rs=["rCC","rMEI","rDFP","rCHE"].map(k=>realVal(nm,k)), R=[realVal(nm,"brutoReal"), rs[0]===null?null:r2(rs.reduce((a,x)=>a+(x||0),0)), realVal(nm,"irpfReal"), realVal(nm,"netoReal")];
     if(R.some(x=>x!==null)){ nr.n++; nr.b+=R[0]||0; nr.s+=R[1]||0; nr.i+=R[2]||0; nr.l+=R[3]||0; fr+=`<tr><td>${nom(m)}</td>${R.map(x=>`<td class="n">${x===null?"sin anotar":e(x)}</td>`).join("")}</tr>`; }
   }
   for(let m=1;m<=12;m++) for(const [d,x] of Object.entries((S.months[ymKey(y,m)]||{dias:{}}).dias)) if(x && otros[x.t]!==undefined && d<=tk) otros[x.t]++;
   const cab=[["Empresa",P.empNombre],["Centro",P.centroTrab],["Trabajador",P.trabNombre],["Puesto",P.trabPuesto],["Alta",alta?fLarga(alta):""]].filter(x=>x[1]&&String(x[1]).trim());
-  const fV=d=>new Date(d+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"}), dis=va.fechas.filter(d=>d<=tk).length, B=(t,v)=>`<div><span>${t}</span><b>${v}</b></div>`;
+  const fV=d=>new Date(d+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"}), dis=va.fechas.filter(d=>d<=tk).length, vs=vacSin(va), B=(t,v)=>`<div><span>${t}</span><b>${v}</b></div>`;
   return `<div class="inf anual"><h1>Resumen anual ${y} · HOMESERVE</h1>
   <div class="sub">Resumen personal${y===+tk.slice(0,4)?`, con datos hasta el ${fLarga(tk)}`:""}. No sustituye al registro de jornada, a las nóminas ni al certificado de retenciones de la empresa.</div>
   ${cab.length?`<table class="cab">${cab.map(x=>`<tr><td class="k">${x[0]}</td><td>${esc(String(x[1]).trim())}</td></tr>`).join("")}</table>`:""}
   <h2>Horas</h2>
   <table class="dias"><tr><th>Mes</th><th class="n">Previstas</th><th class="n">Trabajadas</th><th class="n">Saldo</th><th class="n">Días trab.</th><th class="n">Teletr.</th><th class="n">Vacac.</th><th class="n">Bolsa +</th><th class="n">Bolsa −</th><th class="n">Bolsa a fin de mes</th></tr>${fh}
-    <tr class="sum"><td>Total</td><td class="n">${fmtH(T.teor)}</td><td class="n">${fmtH(T.trab)}</td><td class="n">${sg(T.saldo)}</td><td class="n">${T.dias}</td><td class="n">${T.tele}</td><td class="n">${T.vac}</td><td class="n">${conBolsa?sgnMin(T.gen):""}</td><td class="n">${T.gas?"−"+fmtH(T.gas/60):""}</td><td class="n">${conBolsa?sgnMin(finB):""}</td></tr></table>
+    <tr class="sum"><td>Total</td><td class="n">${fmtH(T.teor)}</td><td class="n">${fmtH(T.trab)}${totBar(T.trab,T.teor,T.saldo,T.comp)}</td><td class="n">${sg(T.saldo)}</td><td class="n">${T.dias}</td><td class="n">${T.tele}</td><td class="n">${T.vac}</td><td class="n">${conBolsa?sgnMin(T.gen):""}</td><td class="n">${T.gas?"−"+fmtH(T.gas/60):""}</td><td class="n">${conBolsa?sgnMin(finB):""}</td></tr></table>
   <h2>Vacaciones y ausencias</h2>
-  <div class="tot">${B("Vacaciones del año",num(va.derecho+va.anterior,0)+" días")}${B("Disfrutadas",dis)}${B("Planificadas",va.usadas-dis)}${B("Sin asignar",num(va.pend,0))}${B("Permisos retribuidos",otros.permiso)}${B("Días de baja",otros.baja)}</div>
+  <div class="tot">${B("Vacaciones del año",num(va.derecho+va.anterior,0)+" días")}${B("Disfrutadas",dis)}${B("Planificadas",va.usadas-dis)}${B("Sin fecha",num(va.pend,0))}${B("Sin disfrutar",num(vs.n,0)).replace("<div>",vs.n?'<div class="pend">':"<div>")}${B("Permisos retribuidos",otros.permiso)}${B("Días de baja",otros.baja)}</div>
+  ${vs.n?`<div class="pendtxt" style="margin:8px 0 0"><b>${vs.n===1?"Queda 1 día":`Quedan ${num(vs.n,0)} días`} de vacaciones de ${y} sin disfrutar</b> (${vs.det}).</div>`:""}
   ${va.fechas.length?`<div class="sub" style="margin:8px 0 0">Periodos: ${periodosVac(va.fechas).map(r=>r.ini===r.fin?fV(r.ini):`${fV(r.ini)} – ${fV(r.fin)} (${r.n} días)`).join(" · ")}</div>`:""}
   <h2>Nóminas estimadas por la app</h2>
   <table class="dias"><tr><th>Mes</th><th class="n">Bruto</th><th class="n">Seguridad Social</th><th class="n">IRPF</th><th class="n">Neto</th></tr>${fn}
@@ -2754,7 +2776,7 @@ function anualHTML(y){
   ${fr?`<h2>Nóminas reales que has anotado</h2>
   <table class="dias"><tr><th>Mes</th><th class="n">Bruto</th><th class="n">Seguridad Social</th><th class="n">IRPF</th><th class="n">Neto</th></tr>${fr}
     <tr class="sum"><td>Total anotado (${nr.n} ${nr.n===1?"mes":"meses"})</td><td class="n">${e(nr.b)}</td><td class="n">${e(nr.s)}</td><td class="n">${e(nr.i)}</td><td class="n">${e(nr.l)}</td></tr></table>`:""}
-  <div class="pie">El saldo cuenta solo los días con entrada y salida. Las nóminas estimadas son cálculos de la app. Para la declaración de la renta usa el certificado de la empresa.<br>Generado el ${new Date().toLocaleDateString("es-ES")} con Mi control ${APP_VERSION}.</div></div>`;
+  <div class="pie">Barras: verde, horas dentro de lo previsto; rojo, horas de más; azul, compensadas con la bolsa. El saldo cuenta solo los días con entrada y salida. Las nóminas estimadas son cálculos de la app. Para la declaración de la renta usa el certificado de la empresa.<br>Generado el ${new Date().toLocaleDateString("es-ES")} con Mi control ${APP_VERSION}.</div></div>`;
 }
 const ANUAL_CSS = INF_CSS+`.anual h2{font-size:13px;margin:16px 0 0}.anual .dias{margin-top:4px}.anual .tot{margin-top:6px}.anual .dias tr.sum td{border-top:1.5px solid #111;border-bottom:0;font-weight:700}`;
 let anualY=0, archListo=null;
