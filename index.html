@@ -309,6 +309,69 @@ body.hs details.fold > summary::after{background-image:url("data:image/svg+xml,%
 body.ev header h1{white-space:nowrap}
 .evprev{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;max-height:70vh}
 
+/* ===== v55 · versión de ordenador =====
+   Todo va dentro de esta media query: en el móvil no cambia nada. La altura mínima deja fuera a los móviles en horizontal.
+   PC_MQ (en el script) tiene que llevar la misma condición. */
+@media screen and (min-width:900px) and (min-height:500px){
+  :root{--lat:92px;--hueco:24px}
+  html{overflow-y:scroll} /* la barra de desplazamiento no aparece y desaparece al abrir ventanas */
+  body{padding:0 0 24px var(--lat)}
+  .wrap{max-width:1240px;padding:84px var(--hueco) 20px}
+  header{left:var(--lat);height:68px;padding:10px max(var(--hueco),calc((100% - var(--lat) - 1240px)/2 + var(--hueco)))}
+  header h1{font-size:24px}
+  header .sub{font-size:13px}
+  .monthnav span{min-width:120px;font-size:15px}
+  /* menú lateral */
+  nav.tabs{top:0;bottom:0;right:auto;width:var(--lat);flex-direction:column;justify-content:flex-start;gap:6px;padding:84px 8px 16px;border-right:1px solid var(--line);box-shadow:none;overflow-y:auto}
+  nav.tabs button{flex:none;width:100%;font-family:inherit;font-size:11.5px;padding:9px 2px;border-radius:16px}
+  nav.tabs button.on{background:var(--accent-soft)}
+  nav.tabs button.on svg{background:none;padding:0;width:22px;height:22px}
+  .jobsw{max-width:360px}
+  /* columnas (las monta pcOrdena) */
+  .pcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .pcols.ancha{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+  .pcols.previa{grid-template-columns:minmax(0,1fr)}
+  .check input{flex:none}
+  .pcols.una{grid-template-columns:minmax(0,760px);justify-content:center}
+  .pcol,.ptop{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .ptop{margin-bottom:14px}
+  .pcol > *,.ptop > *{margin:0!important}
+  .pcols.fijo > .pcol:last-child{position:sticky;top:84px}
+  .card{padding:18px}
+  details.fold{padding:0}
+  details.fold > .fold-body{padding:0 18px 18px}
+  .calbar{top:68px}
+  .months{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mes1 .c{max-height:64px;aspect-ratio:auto;height:64px;border-radius:18px}
+  .evprev{max-height:calc(100vh - 110px)}
+  .solo-movil{display:none}
+  /* ventanas centradas en vez de pegadas abajo */
+  .sheet-bg{align-items:center;padding:24px}
+  .sheet{max-width:600px;border-radius:26px;padding:22px;max-height:calc(100vh - 48px)}
+  .sheet:has(style){max-width:880px}
+  .toast{left:calc(50% + var(--lat)/2);bottom:24px}
+  /* ratón y teclado */
+  button:not(:disabled),select,summary{cursor:pointer}
+  :is(button,summary,a,[tabindex]):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+}
+@media screen and (min-width:900px) and (min-height:500px) and (hover:hover){
+  .btn:not(:disabled):hover{filter:brightness(1.06)}
+  nav.tabs button:not(.on):hover,.day:not(.today):hover{background:var(--bg)}
+  .day:hover{border-radius:10px}
+  .c[data-date]:hover,.c[data-cal]:hover,.c[data-evday]:hover{box-shadow:inset 0 0 0 2px var(--accent)}
+  .kpi.tap:hover,.kpi[data-act]:hover,.card.tap:hover{box-shadow:0 0 0 2px var(--accent)}
+}
+@media screen and (min-width:1200px) and (min-height:500px){
+  :root{--lat:232px;--hueco:32px}
+  nav.tabs{padding:158px 14px 16px}
+  nav.tabs button{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;font-weight:700;padding:12px 14px}
+  .jobsw{position:fixed;left:14px;top:20px;width:calc(var(--lat) - 28px);z-index:11;flex-direction:column;border-radius:22px;padding:5px;background:var(--bg);margin:0}
+  .jobsw button{padding:11px 10px;font-size:14px;border-radius:18px}
+  .pcols,.ptop,.pcol{gap:18px}
+  .pcols.previa{grid-template-columns:minmax(0,1fr) minmax(0,1.75fr)}
+  .ptop{margin-bottom:18px}
+}
+
 #printArea{display:none}
 @media print{
   body{padding:0!important;background:#fff!important;position:static!important;overflow:visible!important}
@@ -419,7 +482,7 @@ const HOL = {
 const HOL_TIPO = {nac:"Nacional",aut:"Aragón",loc:"Local Zaragoza"};
 function holiday(date){ if(S.perfil.festivosZgz===false) return null; const h=HOL[date]; return h?{n:h[0],t:h[1],prov:!!h[2]}:null; }
 const NEUTROS = ["vacaciones","festivo","permiso","baja","libre","libre_ret"];
-const APP_VERSION = "v54";
+const APP_VERSION = "v55";
 const EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19.8 19.8 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 4c7 0 11 7 11 7a19.6 19.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M1 1l22 22"/></svg>';
 const DOW = ["dom","lun","mar","mié","jue","vie","sáb"];
@@ -835,7 +898,7 @@ function render(){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   renderMini();
   const v=document.getElementById("view");
-  v.innerHTML = ({inicio:vInicio,horas:vHoras,calendario:vCalendario,vacaciones:vVacaciones,nomina:vNomina,ajustes:vAjustes})[tab]();
+  v.innerHTML = ({inicio:vInicio,horas:vHoras,calendario:vCalendario,vacaciones:vVacaciones,nomina:vNomina,ajustes:vAjustes})[tab](); pcOrdena();
   { const vk=tab+"|"+cur.y+"-"+cur.m; if(vk!==lastViewKey){ lastViewKey=vk; v.classList.remove("anim"); void v.offsetWidth; v.classList.add("anim"); } } // v32: animación de entrada
   heroProgUpd(); // v32: progreso de la jornada en directo
   if(tab==="calendario" && calVista==="anio" && !calScrolled){ calScrolled=true; const t=document.getElementById("mon-"+cur.m); if(t) setTimeout(()=>{ const top=t.getBoundingClientRect().top+window.scrollY-document.querySelector("header").offsetHeight-((document.querySelector(".calbar")||{}).offsetHeight||0)-8; window.scrollTo(0,Math.max(0,top)); },30); }
@@ -1029,7 +1092,7 @@ function vCalendario(){
       <div class="mgrid swipecal">${c.cells}</div>
       ${fm.length?`<div class="mfest">${fm.map(x=>`<div><b>${+x.d.slice(8)}</b> ${esc(x.h.n)} <span class="tag">${HOL_TIPO[x.h.t]}${x.h.prov?" · prov.":""}</span></div>`).join("")}</div>`:""}
       ${leyenda}
-      <div class="note" style="text-align:center">Desliza a los lados para cambiar de mes.</div>
+      <div class="note solo-movil" style="text-align:center">Desliza a los lados para cambiar de mes.</div>
     </div>`;
   } else {
     let months="";
@@ -1965,9 +2028,9 @@ function leerCopia(t){
   const nd=contarDias(copiaPendiente.months), nAct=contarDias(S.months);
   const sh=document.getElementById("sheet");
   sh.innerHTML=`<h3>Restaurar copia</h3>
-    <div class="note" style="margin-top:0">La copia tiene <b>${nd}</b> ${nd===1?"día anotado":"días anotados"}. En este móvil hay <b>${nAct}</b>.${copiaPendiente.eventual?` AM Cargo: <b>${Object.keys(copiaPendiente.eventual.dias).length}</b> en la copia y <b>${Object.keys(EV.dias).length}</b> aquí.`:""}</div>
+    <div class="note" style="margin-top:0">La copia tiene <b>${nd}</b> ${nd===1?"día anotado":"días anotados"}. En este dispositivo hay <b>${nAct}</b>.${copiaPendiente.eventual?` AM Cargo: <b>${Object.keys(copiaPendiente.eventual.dias).length}</b> en la copia y <b>${Object.keys(EV.dias).length}</b> aquí.`:""}</div>
     <button class="btn" style="margin-top:10px;width:100%" data-act="restAnadir">Añadir mis registros</button>
-    <div class="note">Añade los fichajes, vacaciones y datos de nómina de la copia que falten aquí. <b>No cambia tus ajustes</b> (IRPF, datos del recibo, pagas…). Si un día está en los dos sitios, se queda el de este móvil.${perfilVacio()?" Como este móvil aún no tiene tus ajustes, también se copiarán los de la copia.":""}</div>
+    <div class="note">Añade los fichajes, vacaciones y datos de nómina de la copia que falten aquí. <b>No cambia tus ajustes</b> (IRPF, datos del recibo, pagas…). Si un día está en los dos sitios, se queda el de este dispositivo.${perfilVacio()?" Como este dispositivo aún no tiene tus ajustes, también se copiarán los de la copia.":""}</div>
     <button class="btn ghost" style="margin-top:10px" data-act="dayClose">Cancelar</button>`;
   openSheet();
 }
@@ -2010,7 +2073,7 @@ function aplicarCopia(modo){
   closeSheetSilencioso(); tab="inicio"; render(); window.scrollTo(0,0);
   if(!ok) return banner(`<div class="alert bad">Se ha cargado la copia, pero este navegador no ha dejado guardarla. ¿Estás en modo privado?</div>`);
   setStatus("Copia restaurada");
-  const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}${jubAnad?`, ${jubAnad} ${jubAnad===1?"aportación":"aportaciones"} a jubilación`:""}${evAnad?`, ${evAnad} ${evAnad===1?"día":"días"} de AM Cargo`:""}${evCobAnad?`, ${evCobAnad} ${evCobAnad===1?"cobro":"cobros"} de AM Cargo`:""}${bAnad?`, ${bAnad} ${bAnad===1?"movimiento":"movimientos"} de la bolsa de horas`:""}. ${nuevo?"También se han copiado tus ajustes, porque este móvil no tenía.":"Tus ajustes no han cambiado."}`;
+  const msg = `Copia añadida: ${anad} ${anad===1?"día nuevo":"días nuevos"}${igual?`, ${igual} ya estaban y no se han tocado`:""}${nomAnad?`, ${nomAnad} ${nomAnad===1?"dato":"datos"} de nómina`:""}${jubAnad?`, ${jubAnad} ${jubAnad===1?"aportación":"aportaciones"} a jubilación`:""}${evAnad?`, ${evAnad} ${evAnad===1?"día":"días"} de AM Cargo`:""}${evCobAnad?`, ${evCobAnad} ${evCobAnad===1?"cobro":"cobros"} de AM Cargo`:""}${bAnad?`, ${bAnad} ${bAnad===1?"movimiento":"movimientos"} de la bolsa de horas`:""}. ${nuevo?"También se han copiado tus ajustes, porque este dispositivo no tenía.":"Tus ajustes no han cambiado."}`;
   banner(`<div class="alert info">${msg}</div>`); setTimeout(()=>banner(""),12000);
 }
 function abrirDesglose(){
@@ -2278,7 +2341,7 @@ function renderEv(){
   document.querySelectorAll("#evtabs button").forEach(b=>b.classList.toggle("on",b.dataset.evtab===evTab));
   const mi=document.getElementById("mini"); if(mi) mi.innerHTML="";
   const v=document.getElementById("view");
-  evRepCache=null; v.innerHTML=({inicio:evVInicio,horas:evVHoras,calendario:evVCalendario,informe:evVInforme,cobros:evVCobros,ajustes:evVAjustes})[evTab]();
+  evRepCache=null; v.innerHTML=({inicio:evVInicio,horas:evVHoras,calendario:evVCalendario,informe:evVInforme,cobros:evVCobros,ajustes:evVAjustes})[evTab](); pcOrdena();
   { const vk="ev|"+evTab+"|"+evCur.y+"-"+evCur.m; if(vk!==lastViewKey){ lastViewKey=vk; v.classList.remove("anim"); void v.offsetWidth; v.classList.add("anim"); } }
 }
 function evKpis(){
@@ -2347,7 +2410,7 @@ function evVCalendario(){
     <div class="mhead"><button class="navb" data-act="prev" aria-label="Mes anterior">‹</button><div class="mtit"><b>${n[0].toUpperCase()+n.slice(1)} ${y}</b><small>${c.resumen||"&nbsp;"}</small></div><button class="navb" data-act="next" aria-label="Mes siguiente">›</button></div>
     <div class="mgrid swipecal">${c.cells}</div>
     ${leyenda}
-    <div class="note" style="text-align:center">Toca un día para anotarlo o cambiarlo. Desliza a los lados para cambiar de mes.</div></div>`;
+    <div class="note" style="text-align:center">Toca un día para anotarlo o cambiarlo.<span class="solo-movil"> Desliza a los lados para cambiar de mes.</span></div></div>`;
 }
 function evVInforme(){
   if(!evInf){ const [a,b]=evMesAB(evCur.y,evCur.m); evInf={a,b,todos:false}; }
@@ -2659,7 +2722,7 @@ function avisoCopiaHTML(){
   if(!contarDias(S.months) && !Object.keys(EV.dias).length) return "";
   const n=diasDesde(AVISOS.copia), l=diasDesde(AVISOS.luego);
   if((n!==null && n<COPIA_DIAS) || (l!==null && l<COPIA_LUEGO)) return "";
-  return `<div class="alert info" id="avisoCopia">💾 ${n===null?"Guarda una copia de seguridad: tus datos están solo en este móvil.":`Hace ${n} días de tu última copia de seguridad.`}
+  return `<div class="alert info" id="avisoCopia">💾 ${n===null?"Guarda una copia de seguridad: tus datos están solo en este dispositivo.":`Hace ${n} días de tu última copia de seguridad.`}
     <div class="btns" style="margin-top:8px"><button class="btn small" data-act="export">Guardar copia</button><button class="btn small ghost" data-act="copiaLuego">Recordar en ${COPIA_LUEGO} días</button></div></div>`;
 }
 function bajarArchivo(f){ const u=URL.createObjectURL(f), l=document.createElement("a"); l.href=u; l.download=f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); }
@@ -2799,6 +2862,38 @@ async function crearCal(){
     <button class="btn" style="margin-top:12px" data-act="dayClose">Entendido</button>`;
   openSheet();
 }
+/* ============================ VERSIÓN DE ORDENADOR (v55) ============================
+   Con la pantalla ancha reparte en columnas las mismas tarjetas que en el móvil; no calcula ni guarda nada.
+   Cada pantalla dice a qué zona va cada bloque: "t" arriba a todo el ancho, "l" izquierda, "r" derecha. */
+const PC_MQ = window.matchMedia("screen and (min-width:900px) and (min-height:500px)"); // la misma condición que en el CSS
+function pcOrdena(){
+  if(!PC_MQ.matches) return;
+  const v=document.getElementById("view"), ev=trabajo==="eventual", t=ev?evTab:tab, hijos=[...v.children];
+  const es=(c,s)=>c.matches(s), pie=c=>es(c,".note,.alert"), titulo=c=>{ const h=c.querySelector("h2"); return h?h.textContent.trim():""; };
+  let clase="", n=0, zona;
+  if(t==="inicio"){ let hoy=false; zona=c=>{ if(c.querySelector(".clock")){ hoy=true; return "l"; } if(!hoy) return "t"; return es(c,".bolsa")?"l":pie(c)?"t":"r"; }; }
+  else if(t==="horas"){ clase="ancha fijo"; zona=c=>c.querySelector(".days")||es(c,".card")?"l":"r"; }
+  else if(t==="calendario"){
+    const anio=(ev?evCalVista:calVista)==="anio"; clase=ev?"una":"ancha"; let cal=true;
+    zona=c=>{ if(!cal) return anio?(n++%2?"r":"l"):"r"; if(es(c,"[data-act=calPasar]")) cal=false; return anio?"t":"l"; };
+    if(ev) zona=()=>anio?"t":"l";
+  }
+  else if(t==="vacaciones") zona=c=>es(c,".bolsa")||titulo(c)==="Marcar un periodo"?"r":"l";
+  else if(t==="nomina") zona=c=>es(c,".alert")?"t":es(c,"details,.note")||titulo(c).startsWith("Resumen anual")?"r":"l";
+  else if(t==="informe"){ clase="previa"; zona=c=>es(c,".evprev")?"r":"l"; }
+  else if(t==="cobros") zona=c=>es(c,".note")||titulo(c)==="Pendiente por meses"?"r":"l";
+  else zona=c=>es(c,".fold-tools")||pie(c)?"t":(n++%2?"r":"l");
+  const caja=k=>{ const d=document.createElement("div"); d.className=k; return d; };
+  const top=caja("ptop"), cols=caja("pcols "+clase), z={t:top,l:caja("pcol"),r:caja("pcol")};
+  hijos.forEach(c=>z[zona(c)].appendChild(c));
+  if(z.l.children.length) cols.appendChild(z.l);
+  if(z.r.children.length) cols.appendChild(z.r);
+  if(top.children.length) v.appendChild(top);
+  if(cols.children.length) v.appendChild(cols);
+}
+PC_MQ.addEventListener("change",()=>{ if(!isTyping() && !document.querySelector(".sheet-bg.on")) render(); }); // al ensanchar o estrechar la ventana
+document.addEventListener("keydown",ev=>{ if(ev.key==="Escape" && !ev.defaultPrevented && document.querySelector(".sheet-bg.on")) closeSheet(); });
+
 render();
 initStore();
 </script>
